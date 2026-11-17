@@ -12,14 +12,9 @@ df_erl = df[df['league'].isin(erl_leagues)].copy()
 # Drop rows missing critical late-game metrics
 df_erl = df_erl.dropna(subset=['damageshare', 'earnedgoldshare', 'gamelength', 'champion', 'split'])
 
-# 2. Feature Engineering: Actual Efficiency & Champion Baselines
-df_erl['D_minus_G'] = df_erl['damageshare'] - df_erl['earnedgoldshare']
-
+# 2. Feature Engineering: Champion Baselines
 champ_dmg_baselines = df_erl[df_erl['position'] != 'team'].groupby('champion')['damageshare'].mean().reset_index()
 champ_dmg_baselines = champ_dmg_baselines.rename(columns={'damageshare': 'champ_avg_dmg_share'})
-
-mid_eff_baselines = df_erl[df_erl['position'] == 'mid'].groupby('champion')['D_minus_G'].mean().reset_index()
-mid_eff_baselines = mid_eff_baselines.rename(columns={'D_minus_G': 'mid_champ_base_eff'})
 
 # 3. Calculate Ally Base Damage (The "Teammate Vacuum" Factor)
 df_players = df_erl[df_erl['position'] != 'team'].copy()
@@ -32,21 +27,21 @@ mids = df_players[df_players['position'] == 'mid'].copy()
 mids = pd.merge(mids, team_expected_dmg, on=['gameid', 'teamname'], how='left')
 mids['ally_base_damage'] = mids['team_total_base_dmg'] - mids['champ_avg_dmg_share']
 
-mids = pd.merge(mids, mid_eff_baselines, on='champion', how='left')
-
-# 4. Train the Expected Value Regression (Global ERL Baseline)
-features = ['gamelength', 'ally_base_damage', 'mid_champ_base_eff']
-mids = mids.dropna(subset=features + ['D_minus_G'])
+# 4. Train the Expected Damage Share Regression
+# X now includes 'earnedgoldshare' to account for the gold-hoarding paradox
+features = ['earnedgoldshare', 'gamelength', 'ally_base_damage', 'champ_avg_dmg_share']
+mids = mids.dropna(subset=features + ['damageshare'])
 
 X = mids[features]
-y = mids['D_minus_G']
+y = mids['damageshare']
 
 reg = LinearRegression()
 reg.fit(X, y)
 
 # 5. Calculate Residual and Apply Dynamic Competitive Weights
-mids['expected_D_minus_G'] = reg.predict(X)
-mids['Raw_Efficiency_Delta'] = mids['D_minus_G'] - mids['expected_D_minus_G']
+# The delta is now: Actual Damage Share MINUS Expected Damage Share (given their gold and draft context)
+mids['expected_damageshare'] = reg.predict(X)
+mids['Raw_Efficiency_Delta'] = mids['damageshare'] - mids['expected_damageshare']
 
 # Load the mathematically calculated Strength of Competition multipliers
 try:

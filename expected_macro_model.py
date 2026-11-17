@@ -35,12 +35,15 @@ players = pd.merge(players, champ_delta_base[['champion', 'champ_base_OPM']], on
 team_draft_macro = players.groupby(['gameid', 'teamname'])['champ_base_OPM'].sum().reset_index()
 team_draft_macro = team_draft_macro.rename(columns={'champ_base_OPM': 'team_draft_OPM_score'})
 
-# 4. Filter to Team-Level Rows for Regression
+# 4. Filter to Team-Level Rows for Regression (Adding Context Variables)
 teams = pd.merge(teams_only, team_draft_macro, on=['gameid', 'teamname'], how='left')
-teams = teams.dropna(subset=['KPM', 'team_draft_OPM_score', 'OPM'])
+
+# We now ensure golddiffat15 is present to evaluate the team's mid-game win state
+teams = teams.dropna(subset=['KPM', 'team_draft_OPM_score', 'OPM', 'golddiffat15'])
 
 # 5. Train the Rate-Based Expected Objectives (xOPM) Regression (Global ERL Baseline)
-features = ['KPM', 'team_draft_OPM_score']
+# We add golddiffat15 so the model knows if the team was already collapsing/winning at 15 mins
+features = ['KPM', 'team_draft_OPM_score', 'golddiffat15']
 X = teams[features]
 y = teams['OPM']
 
