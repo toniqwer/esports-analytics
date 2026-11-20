@@ -1,59 +1,89 @@
 import pandas as pd
+import numpy as np
 
-csv_file = '2026_LoL_esports_match_data_from_OraclesElixir.csv'
-print("Generating Setup Difficulty (Matchup Volatility) Model...")
-df = pd.read_csv(csv_file, low_memory=False)
+# ==========================================
+# 1. LOAD DATA & IDENTIFY ERL LEAGUES
+# ==========================================
+raw = pd.read_csv('2026_LoL_esports_match_data_from_OraclesElixir.csv', low_memory=False)
 
-# 1. Filter for Mid Laners and valid leagues
-erl_leagues = ['AL', 'EBL', 'ROL', 'HLL', 'HM', 'LFL', 'LIT', 'LPLOL', 'LES', 'NLC', 'PRM', 'RL', 'TCL', 'EM']
-mids = df[(df['position'] == 'mid') & (df['league'].isin(erl_leagues))].copy()
-mids = mids.dropna(subset=['gameid', 'teamname', 'playername', 'champion', 'golddiffat15'])
+try:
+    lw = pd.read_csv('dynamic_league_weights.csv')
+    league_col = 'league' if 'league' in lw.columns else lw.columns[0]
+    erl_leagues = set(lw[league_col].dropna().unique()) | {'EM'}
+except FileNotFoundError:
+    erl_leagues = {
+        'AL', 'EBL', 'ROL', 'HLL', 'HM', 'LFL', 'LIT',
+        'LPLOL', 'LES', 'NLC', 'PRM', 'RL', 'TCL', 'EM'
+    }
 
-# 2. Map the Opponent's Champion for every game
-# Create a mirrored dataframe to easily merge opponents based on gameid
-matchups = mids[['gameid', 'teamname', 'champion']].copy()
-matchups = matchups.rename(columns={'teamname': 'opp_teamname', 'champion': 'opp_champion'})
+# ==========================================
+# 2. BUILD GLOBAL PRO MID-LANE MATCHUP PAIRS
+# ==========================================
+mids = raw[raw['position'] == 'mid'][
+    ['gameid', 'league', 'side', 'playername', 'champion', 'golddiffat15']
+].dropna().copy()
 
-merged = pd.merge(mids, matchups, on='gameid')
-merged = merged[merged['teamname'] != merged['opp_teamname']].copy()
+opp = mids[['gameid', 'side', 'champion']].rename(
+    columns={'side': 'opp_side', 'champion': 'opp_champ'}
+)
 
-# 3. Calculate Historical Matchup Baselines
-# Calculates the pure gold difference at 15 for every unique matchup (e.g. Ahri vs Sylas)
-matchup_stats = merged.groupby(['champion', 'opp_champion']).agg(
-    matchup_games=('golddiffat15', 'count'),
-    raw_matchup_gd15=('golddiffat15', 'mean')
-).reset_index()
+pairs = mids.merge(opp, on='gameid')
+pairs = pairs[pairs['side'] != pairs['opp_side']].copy()
+pairs['matchup'] = pairs['champion'] + '_vs_' + pairs['opp_champ']
 
-# 4. Apply Bayesian Shrinkage to low-sample Matchups
-# If a matchup has only been played 2 times, we pull the expected gold difference heavily toward 0.
-C_matchup = 5 
-matchup_stats['expected_matchup_gd15'] = (matchup_stats['matchup_games'] * matchup_stats['raw_matchup_gd15']) / (matchup_stats['matchup_games'] + C_matchup)
+# ==========================================
+# 3. GLOBAL LEAVE-ONE-PLAYER-OUT (LOPO) BASELINES
+# ==========================================
+# Aggregate matchup totals across ALL 2026 global pro games
+C = 5.0  # Bayesian shrinkage prior for rare matchups
+global_tot = pairs.groupby('matchup')['golddiffat15'].agg(
+    t_sum='sum', t_cnt='count'
+)
+# Track each player's own games in each matchup (globally) to subtract them out
+player_tot = pairs.groupby(['playername', 'matchup'])['golddiffat15'].agg(
+    p_sum='sum', p_cnt='count'
+)
 
-# 5. Calculate each Player's Draft Ecosystem
-merged = pd.merge(merged, matchup_stats[['champion', 'opp_champion', 'expected_matchup_gd15']], on=['champion', 'opp_champion'], how='left')
+erl_pairs = pairs[pairs['league'].isin(erl_leagues)].copy()
+erl_pairs = (
+    erl_pairs
+    .merge(global_tot, on='matchup', how='left')
+    .merge(player_tot, on=['playername', 'matchup'], how='left')
+)
 
-player_setup = merged.groupby('playername').agg(
+erl_pairs[['t_sum', 't_cnt', 'p_sum', 'p_cnt']] = erl_pairs[
+    ['t_sum', 't_cnt', 'p_sum', 'p_cnt']
+].fillna(0.0)
+
+# Strictly out-of-sample expected GD@15 for every game
+erl_pairs['lopo_expected_gd15'] = (
+    (erl_pairs['t_sum'] - erl_pairs['p_sum']) /
+    ((erl_pairs['t_cnt'] - erl_pairs['p_cnt']) + C)
+)
+
+# ==========================================
+# 4. AGGREGATE & STANDARDIZE (MIN 10 GAMES)
+# ==========================================
+player_setup = erl_pairs.groupby('playername').agg(
     games=('gameid', 'count'),
-    avg_expected_gd15=('expected_matchup_gd15', 'mean')
+    avg_expected_gd15=('lopo_expected_gd15', 'mean')
 ).reset_index()
 
-# Filter to min 10 games to match the master pipeline
 player_setup = player_setup[player_setup['games'] >= 10].copy()
 
-# 6. Map to the X-Axis Logic (Difficult vs Favourable)
-# If avg_expected_gd15 is +200, they drafted highly favorable, winning matchups.
-# To match the reference chart (Positive X = Difficult, Negative X = Favorable), we invert it.
-player_setup['Setup_Difficulty'] = player_setup['avg_expected_gd15'] * -1
+# Positive Z = Harder matchups (lower expected GD@15); Negative Z = Easier matchups
+raw_difficulty = -player_setup['avg_expected_gd15']
+player_setup['Z_Setup_Difficulty'] = (
+    (raw_difficulty - raw_difficulty.mean()) / raw_difficulty.std()
+)
 
-# Standardize to Z-Scores for plotting
-player_setup['Z_Setup_Difficulty'] = (player_setup['Setup_Difficulty'] - player_setup['Setup_Difficulty'].mean()) / player_setup['Setup_Difficulty'].std()
+out = player_setup[['playername', 'avg_expected_gd15', 'Z_Setup_Difficulty']].sort_values(
+    'Z_Setup_Difficulty', ascending=False
+)
+out.to_csv('setup_difficulty_results.csv', index=False)
 
-# 7. Export Results
-output_cols = ['playername', 'avg_expected_gd15', 'Z_Setup_Difficulty']
-player_setup[output_cols].to_csv('setup_difficulty_results.csv', index=False)
-
-print("[SUCCESS] Exported 'setup_difficulty_results.csv'.")
-print("\nTop 5 Most Difficult Average Setups (Constantly drafted into losing matchups):")
-difficult_players = player_setup.sort_values('Z_Setup_Difficulty', ascending=False).head(5)
-for i, row in difficult_players.iterrows():
-    print(f"{row['playername']:<15} | Expected GD15: {row['avg_expected_gd15']:>+6.1f} gold")
+print(f"[SUCCESS] Global Pro LOPO Setup Difficulty saved for {len(out)} ERL mid laners.")
+print("\n--- Top 5 Toughest Drafts (Weak-Side Burden) ---")
+print(out.head(5).to_string(index=False))
+print("\n--- Top 5 Easiest Drafts (Counter-Pick Luxury) ---")
+print(out.tail(5).to_string(index=False))

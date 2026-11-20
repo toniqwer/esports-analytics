@@ -3,12 +3,25 @@ import sys
 
 # Define the exact sequence of scripts to run
 scripts = [
-    'laning_ability_erl.py', 
+    # Stage 1: Dynamic League Competitiveness Weights
+    'calculate_league_weights.py',
+
+    # Stage 2: Four Core Skill Pillars
+    'laning_ability_erl.py',
     'expected_efficiency_model.py',
     'expected_macro_model.py',
     'survivability_model.py',
+
+    # Stage 3: Contextual Risk Modules
     'setup_difficulty_model.py',
-    'master_evaluation_pipeline.py'
+    'champion_pool_entropy.py',
+
+    # Stage 4: Aggregation & Statistical Validation
+    'master_evaluation_pipeline.py',
+    'validation_tests.py',
+
+    # Stage 5: Scouting Ratings & Visual Cards
+    'generate_scouting_cards.py'
 ]
 
 print("=======================================================")

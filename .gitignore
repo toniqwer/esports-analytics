@@ -2,3 +2,5 @@
 *.csv
 *.png
 
+
+__pycache__/

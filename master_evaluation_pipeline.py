@@ -29,6 +29,10 @@ player_eval = player_eval[player_eval['Games'] >= 10].copy()
 df_setup = pd.read_csv('setup_difficulty_results.csv')
 player_eval = pd.merge(player_eval, df_setup, on='playername', how='inner')
 
+# Merge Performance-Adjusted Champion Pool Entropy
+df_pool = pd.read_csv('champion_pool_results.csv')
+player_eval = pd.merge(player_eval, df_pool, on='playername', how='left')
+
 # 4. Standardize the Metrics using Robust Scaling (Fixing Outlier Distortion)
 def calculate_robust_z(series):
     median = series.median()
