@@ -1,4 +1,5 @@
 import os
+import numpy as np
 import pandas as pd
 
 DATA_FILE = '2026_LoL_esports_match_data_from_OraclesElixir.csv'
@@ -8,6 +9,7 @@ ROLE_CONFIGS = {
     'top': {
         'position': 'top',
         'display_name': 'Top Lane',
+        'plural_name': 'Top Laners',
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
@@ -20,6 +22,7 @@ ROLE_CONFIGS = {
     'jng': {
         'position': 'jng',
         'display_name': 'Jungle',
+        'plural_name': 'Junglers',
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
@@ -32,6 +35,7 @@ ROLE_CONFIGS = {
     'mid': {
         'position': 'mid',
         'display_name': 'Mid Lane',
+        'plural_name': 'Mid Laners',
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
@@ -44,6 +48,7 @@ ROLE_CONFIGS = {
     'bot': {
         'position': 'bot',
         'display_name': 'Bot Lane',
+        'plural_name': 'Bot Laners',
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
@@ -56,6 +61,7 @@ ROLE_CONFIGS = {
     'sup': {
         'position': 'sup',
         'display_name': 'Support',
+        'plural_name': 'Supports',
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
@@ -100,11 +106,27 @@ def load_league_weights():
     return weights, erl_leagues
 
 
-def compute_effective_weights(df: pd.DataFrame, weights: dict) -> pd.Series:
-    """Applies dynamic league weight and 50% penalty on promotion/qualifier splits."""
-    base_w = df['league'].map(weights).fillna(min(weights.values()))
+def compute_weight_components(df: pd.DataFrame, weights: dict):
+    """Returns (league_weight, split_relevance, effective_weight) Series."""
+    league_w = df['league'].map(weights).fillna(min(weights.values())).astype(float)
+    split_rel = pd.Series(1.0, index=df.index, dtype=float)
     if 'split' in df.columns:
         split_str = df['split'].fillna('').astype(str).str.lower()
         is_promo = split_str.str.contains(r'promo|qual|releg|play-in|playin', regex=True)
-        base_w = base_w.where(~is_promo, base_w * 0.50)
-    return base_w
+        split_rel = split_rel.where(~is_promo, 0.50)
+    effective_w = league_w * split_rel
+    return league_w, split_rel, effective_w
+
+
+def compute_effective_weights(df: pd.DataFrame, weights: dict) -> pd.Series:
+    """Backward-compatible wrapper returning regression sample weights."""
+    _, _, effective_w = compute_weight_components(df, weights)
+    return effective_w
+
+
+def apply_asymmetric_weight(raw_scores, league_w, split_rel) -> np.ndarray:
+    """Positive scores scale by league_w; negative scores divide by league_w; both scale by split_rel."""
+    raw_arr = np.asarray(raw_scores, dtype=float)
+    lw_arr = np.asarray(league_w, dtype=float)
+    sr_arr = np.asarray(split_rel, dtype=float)
+    return np.where(raw_arr >= 0.0, raw_arr * lw_arr, raw_arr / lw_arr) * sr_arr

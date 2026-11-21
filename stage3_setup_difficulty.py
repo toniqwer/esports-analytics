@@ -1,7 +1,6 @@
 import argparse
 import os
 import pandas as pd
-import numpy as np
 
 from role_config import DATA_FILE, get_role_config, get_role_output_dir, load_league_weights
 
@@ -15,13 +14,9 @@ def run_setup_difficulty(role: str):
     if pos not in {'top', 'mid'}:
         raise NotImplementedError(f"1v1 LOPO setup difficulty currently supports 'top' and 'mid' (got '{pos}').")
 
-    cols = ['gameid', 'league', 'side', 'playername', 'champion', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
+    cols = ['gameid', 'league', 'side', 'position', 'playername', 'champion', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
-
-    role_df = raw[raw['position'] == pos].dropna(subset=cols).copy() if 'position' in raw.columns else None
-    if role_df is None:
-        raw = pd.read_csv(DATA_FILE, usecols=cols + ['position'], low_memory=False)
-        role_df = raw[raw['position'] == pos].dropna(subset=cols).copy()
+    role_df = raw[raw['position'] == pos].dropna(subset=cols).copy()
 
     # Global standardized 15-minute lane composite (mean=0 by symmetry across opposing sides)
     for col in ['golddiffat15', 'xpdiffat15', 'csdiffat15']:
@@ -38,30 +33,19 @@ def run_setup_difficulty(role: str):
     pairs = pairs[pairs['side'] != pairs['opp_side']].copy()
     pairs['matchup'] = pairs['champion'] + '_vs_' + pairs['opp_champ']
 
-    # ==========================================
-    # GLOBAL PRO AGGREGATES FOR EXACT LOPO / LTPO
-    # ==========================================
-    C = 5.0  # Bayesian shrinkage prior toward 0 for rare matchups
-
+    # Global Pro aggregates for exact LOPO / LTPO
+    C = 5.0
     global_tot = pairs.groupby('matchup').agg(
-        t_gd=('golddiffat15', 'sum'),
-        t_lc=('lane_comp', 'sum'),
-        t_cnt=('gameid', 'count'),
+        t_gd=('golddiffat15', 'sum'), t_lc=('lane_comp', 'sum'), t_cnt=('gameid', 'count')
     )
     p1_tot = pairs.groupby(['playername', 'matchup']).agg(
-        p1_gd=('golddiffat15', 'sum'),
-        p1_lc=('lane_comp', 'sum'),
-        p1_cnt=('gameid', 'count'),
+        p1_gd=('golddiffat15', 'sum'), p1_lc=('lane_comp', 'sum'), p1_cnt=('gameid', 'count')
     )
     p2_tot = pairs.groupby(['opp_player', 'matchup']).agg(
-        p2_gd=('golddiffat15', 'sum'),
-        p2_lc=('lane_comp', 'sum'),
-        p2_cnt=('gameid', 'count'),
+        p2_gd=('golddiffat15', 'sum'), p2_lc=('lane_comp', 'sum'), p2_cnt=('gameid', 'count')
     )
     exact_pair = pairs.groupby(['playername', 'opp_player', 'matchup']).agg(
-        ep_gd=('golddiffat15', 'sum'),
-        ep_lc=('lane_comp', 'sum'),
-        ep_cnt=('gameid', 'count'),
+        ep_gd=('golddiffat15', 'sum'), ep_lc=('lane_comp', 'sum'), ep_cnt=('gameid', 'count')
     )
 
     erl_pairs = pairs[pairs['league'].isin(erl_leagues)].copy()
@@ -90,15 +74,12 @@ def run_setup_difficulty(role: str):
     erl_pairs['ltpo_expected_gd15'] = clean_gd / (clean_cnt + C)
     erl_pairs['ltpo_expected_lane_comp'] = clean_lc / (clean_cnt + C)
 
-    # Export per-game LTPO matchup baseline for Stage 2 Laning RAPM
     game_out_cols = [
         'gameid', 'side', 'playername', 'opp_player', 'champion', 'opp_champ',
         'matchup', 'lopo_expected_gd15', 'ltpo_expected_gd15', 'ltpo_expected_lane_comp'
     ]
-    game_out_path = os.path.join(out_dir, 'game_lopo_matchups.csv')
-    erl_pairs[game_out_cols].to_csv(game_out_path, index=False)
+    erl_pairs[game_out_cols].to_csv(os.path.join(out_dir, 'game_lopo_matchups.csv'), index=False)
 
-    # Export player-level Setup Difficulty (min 10 games)
     player_setup = erl_pairs.groupby('playername').agg(
         games=('gameid', 'count'),
         avg_expected_gd15=('lopo_expected_gd15', 'mean'),
@@ -111,15 +92,10 @@ def run_setup_difficulty(role: str):
     out = player_setup[['playername', 'games', 'avg_expected_gd15', 'Z_Setup_Difficulty']].sort_values(
         'Z_Setup_Difficulty', ascending=False
     )
-    player_out_path = os.path.join(out_dir, 'setup_difficulty_results.csv')
-    out.to_csv(player_out_path, index=False)
+    out.to_csv(os.path.join(out_dir, 'setup_difficulty_results.csv'), index=False)
 
     print(f"[SUCCESS] {cfg['display_name']} Global Pro LOPO/LTPO built from {len(pairs)//2:,} global pro games.")
     print(f"          Eligible ERL players (>={cfg['min_games']}g): {len(out)} | Saved to {out_dir}/")
-    print("\n--- Top 5 Toughest Drafts (Weak-Side Burden) ---")
-    print(out.head(5).to_string(index=False))
-    print("\n--- Top 5 Easiest Drafts (Counter-Pick Luxury) ---")
-    print(out.tail(5).to_string(index=False))
 
 
 if __name__ == '__main__':

@@ -9,10 +9,11 @@ from role_config import DATA_FILE, get_role_config, get_role_output_dir, load_le
 def robust_scale(series: pd.Series) -> pd.Series:
     med = series.median()
     iqr = series.quantile(0.75) - series.quantile(0.25)
-    if iqr == 0 or pd.isna(iqr):
+    robust_std = iqr / 1.349
+    if robust_std == 0 or pd.isna(robust_std):
         std = series.std()
         return (series - series.mean()) / (std if std > 0 else 1.0)
-    return (series - med) / iqr
+    return (series - med) / robust_std
 
 
 def run_master_pipeline(role: str):
@@ -23,7 +24,7 @@ def run_master_pipeline(role: str):
     C = cfg['shrinkage_c']
     min_g = cfg['min_games']
 
-    # Load all 4 Stage-2 pillar CSVs
+    # 1. Unified per-game inner merge across all 4 pillars (guarantees identical game set)
     pillar_files = {
         'weighted_laning_score': os.path.join(out_dir, 'early_laning_rapm.csv'),
         'weighted_eff_score':    os.path.join(out_dir, 'efficiency_results.csv'),
@@ -31,65 +32,60 @@ def run_master_pipeline(role: str):
         'weighted_surv_score':   os.path.join(out_dir, 'survivability_results.csv'),
     }
 
-    dfs = {}
-    for col, path in pillar_files.items():
-        d = pd.read_csv(path)
-        agg = d.groupby('playername').agg(
-            games=('gameid', 'count'),
-            avg_weight=('effective_weight', 'mean'),
-            shrunk=(col, lambda s: s.sum() / (len(s) + C)),
-        ).reset_index()
-        dfs[col] = agg
-
-    # Merge all 4 pillars on playername
     pillar_codes = list(cfg['pillars'].keys())
-    first_code = pillar_codes[0]
-    first_col = cfg['pillars'][first_code]['col']
-
-    master = dfs[first_col].rename(columns={'shrunk': f'Shrunk_{first_code}'})
-    for code in pillar_codes[1:]:
+    merged_games = None
+    for idx, code in enumerate(pillar_codes):
         col = cfg['pillars'][code]['col']
-        master = master.merge(
-            dfs[col][['playername', 'shrunk']].rename(columns={'shrunk': f'Shrunk_{code}'}),
-            on='playername',
-            how='inner',
+        d = pd.read_csv(pillar_files[col])
+        d['side_norm'] = d['side'].str.lower()
+        keep = ['gameid', 'side_norm', 'playername', col] + (['effective_weight'] if idx == 0 else [])
+        d = d[keep]
+        merged_games = d if merged_games is None else merged_games.merge(
+            d, on=['gameid', 'side_norm', 'playername'], how='inner'
         )
 
+    # 2. Aggregate player-level means over unified games
+    agg_dict = {'games': ('gameid', 'count'), 'avg_weight': ('effective_weight', 'mean')}
+    for code in pillar_codes:
+        agg_dict[f'Avg_{code}'] = (cfg['pillars'][code]['col'], 'mean')
+
+    master = merged_games.groupby('playername').agg(**agg_dict).reset_index()
     master = master[master['games'] >= min_g].copy()
 
-    # Robust scale each pillar (Median / IQR) and compute weighted Holistic_Impact_Score
+    # 3. Robust scale (iqr / 1.349) FIRST, then apply Empirical Bayes shrinkage toward true median 0.0
+    master['Shrinkage_Factor'] = master['games'] / (master['games'] + C)
     z_cols = []
     master['Holistic_Impact_Score'] = 0.0
     for code in pillar_codes:
+        z_raw_col = f'Z_{code}_Raw'
         z_col = f'Z_{code}_Smoothed'
-        master[z_col] = robust_scale(master[f'Shrunk_{code}'])
+        master[z_raw_col] = robust_scale(master[f'Avg_{code}'])
+        master[z_col] = master[z_raw_col] * master['Shrinkage_Factor']
         master['Holistic_Impact_Score'] += cfg['pillars'][code]['weight'] * master[z_col]
         z_cols.append(z_col)
 
-    # Merge Stage 3 Contextual Audits (0% weight in Holistic_Impact_Score)
+    # 4. Merge Stage 3 Contextual Audits (0% OVR weight)
     setup_path = os.path.join(out_dir, 'setup_difficulty_results.csv')
     if os.path.exists(setup_path):
         setup = pd.read_csv(setup_path)[['playername', 'avg_expected_gd15', 'Z_Setup_Difficulty']]
         master = master.merge(setup, on='playername', how='left')
     else:
         master['avg_expected_gd15'] = np.nan
-        master['Z_Setup_Difficulty'] = 0.0
+        master['Z_Setup_Difficulty'] = np.nan
 
     pool_path = os.path.join(out_dir, 'champion_pool_results.csv')
     if os.path.exists(pool_path):
         pool = pd.read_csv(pool_path)[[
-            'playername', 'Unique_Champs', 'Viable_Unique_Champs',
+            'playername', 'Unique_Champs', 'Viable_Unique_Champs', 'Flex_Games',
             'Raw_Effective_Champs', 'Viable_Effective_Champs', 'Viable_Game_Share',
             'Consistent_Effective_Champs', 'Consistent_Game_Share', 'Consistency_Pool_Drop',
             'Flex_Dropoff_Z', 'Z_Viable_Pool_Depth',
         ]]
         master = master.merge(pool, on='playername', how='left')
 
-    # Pair Team and League consistently from latest domestic row (fallback to EM)
+    # 5. Pair Team & League consistently from latest domestic row (fallback to EM)
     meta_raw = pd.read_csv(
-        DATA_FILE,
-        usecols=['gameid', 'date', 'league', 'position', 'playername', 'teamname'],
-        low_memory=False,
+        DATA_FILE, usecols=['gameid', 'date', 'league', 'position', 'playername', 'teamname'], low_memory=False
     )
     meta_erl = meta_raw[(meta_raw['position'] == pos) & (meta_raw['league'].isin(erl_leagues))].dropna(
         subset=['playername']
@@ -106,19 +102,11 @@ def run_master_pipeline(role: str):
     out_path = os.path.join(out_dir, 'master_evaluation.csv')
     master.to_csv(out_path, index=False)
 
-    print(f"[SUCCESS] {cfg['display_name']} Master Evaluation compiled for {len(master)} eligible players -> {out_path}")
-
-    print("\n--- PILLAR INDEPENDENCE (Correlation Matrix) ---")
-    print(master[z_cols + ['Holistic_Impact_Score']].corr().round(3).to_string())
-
-    if 'Z_Setup_Difficulty' in master.columns and master['Z_Setup_Difficulty'].notna().any():
-        print("\n--- DRAFT CONTEXT AUDIT (Correlation with Global Pro LOPO Z_Setup_Difficulty) ---")
-        for col in z_cols + ['Holistic_Impact_Score']:
-            r = master[col].corr(master['Z_Setup_Difficulty'])
-            print(f"  r({col:22s}, Z_Setup_Difficulty) = {r:+.3f}")
+    print(f"[SUCCESS] {cfg['display_name']} Master Evaluation compiled for {len(master)} eligible players "
+          f"({len(merged_games):,} unified player-games) -> {out_path}")
 
     disp = ['Rank', 'playername', 'Team', 'League', 'games', 'Holistic_Impact_Score'] + z_cols + ['Z_Setup_Difficulty']
-    print(f"\n--- Top 15 ERL {cfg['display_name']}rs (Master Z-Scores) ---")
+    print(f"\n--- Top 15 ERL {cfg['plural_name']} (Master Z-Scores) ---")
     print(master[disp].head(15).round(2).to_string(index=False))
 
 
