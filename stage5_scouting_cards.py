@@ -15,7 +15,7 @@ from role_config import get_role_config, get_role_output_dir
 def scale_linear_fifa(series: pd.Series, center=62.0, spread=5.0, low=40.0, high=85.0) -> pd.Series:
     std = series.std()
     z = (series - series.mean()) / (std if std > 0 else 1.0)
-    return (center + spread * z).clip(low, high).round(0).astype(int)
+    return (center + spread * z).clip(low, high).round(0).astype('Int64')
 
 
 def scale_rankit_fifa(series: pd.Series, center=62.0, spread=8.5, low=40.0, high=85.0) -> pd.Series:
@@ -23,7 +23,8 @@ def scale_rankit_fifa(series: pd.Series, center=62.0, spread=8.5, low=40.0, high
     ranks = series.rank(method='average')
     p = (ranks - 0.5) / max(n, 1)
     z_rankit = pd.Series(norm.ppf(p.clip(1e-4, 1 - 1e-4)), index=series.index)
-    return (center + spread * z_rankit).clip(low, high).round(0).astype(int)
+    scaled = (center + spread * z_rankit).clip(low, high).round(0)
+    return scaled.astype('Int64')
 
 
 def draft_context_tag(z_diff: float) -> str:
@@ -36,7 +37,9 @@ def draft_context_tag(z_diff: float) -> str:
     return 'Balanced Draft'
 
 
-def stat_color(val: int) -> str:
+def stat_color(val) -> str:
+    if pd.isna(val):
+        return '#94a3b8'
     if val >= 78:
         return '#22c55e'  # Elite green
     if val >= 68:
@@ -54,36 +57,33 @@ def render_scouting_card(row: pd.Series, pillar_codes: list, role_name: str, out
     ax.set_ylim(0, 130)
     ax.axis('off')
 
-    # Outer card border
     card = FancyBboxPatch((3, 3), 94, 124, boxstyle='round,pad=1.5,rounding_size=4',
                           facecolor='#1e293b', edgecolor='#38bdf8', linewidth=2.0)
     ax.add_patch(card)
 
-    # Top header banner: Rank, Role, OVR
+    # Header banner
     ax.text(9, 118, f"#{int(row['Rank'])}  {role_name.upper()}", color='#94a3b8', fontsize=10, fontweight='bold')
     ax.text(9, 105, str(row['playername']), color='#f8fafc', fontsize=20, fontweight='bold')
     sub_txt = f"{row['Team']}  •  {row['League']}  •  {int(row['games'])} Games"
     ax.text(9, 98, sub_txt, color='#cbd5e1', fontsize=9.5)
 
     # OVR Badge
+    ovr_val = int(row['OVR'])
     ovr_box = FancyBboxPatch((72, 101), 20, 20, boxstyle='round,pad=0.6,rounding_size=3',
-                             facecolor='#0f172a', edgecolor=stat_color(int(row['OVR'])), linewidth=2.2)
+                             facecolor='#0f172a', edgecolor=stat_color(ovr_val), linewidth=2.2)
     ax.add_patch(ovr_box)
-    ax.text(82, 113.5, f"{int(row['OVR'])}", color=stat_color(int(row['OVR'])),
+    ax.text(82, 113.5, f"{ovr_val}", color=stat_color(ovr_val),
             fontsize=22, fontweight='bold', ha='center', va='center')
     ax.text(82, 104.5, "OVR", color='#94a3b8', fontsize=8.5, fontweight='bold', ha='center', va='center')
 
-    # Divider
     ax.plot([8, 92], [92, 92], color='#334155', linewidth=1.2)
 
-    # 6-Axis Attribute Bars (4 Core Pillars + DPT + FLX)
-    ax.text(9, 86, "CORE PERFORMANCE PILLARS (25% EACH)", color='#94a3b8', fontsize=8.5, fontweight='bold')
-    y_positions = [77, 68, 59, 50]
-    for code, y in zip(pillar_codes, y_positions):
+    # 4 Core Pillars
+    ax.text(9, 86, "CORE PERFORMANCE PILLARS", color='#94a3b8', fontsize=8.5, fontweight='bold')
+    for code, y in zip(pillar_codes, [77, 68, 59, 50]):
         val = int(row[code])
         col = stat_color(val)
         ax.text(9, y, code, color='#f8fafc', fontsize=11, fontweight='bold', va='center')
-        # Background bar
         ax.add_patch(FancyBboxPatch((23, y - 2.3), 58, 4.6, boxstyle='round,pad=0,rounding_size=1.2',
                                     facecolor='#0f172a', edgecolor='none'))
         fill_w = max(2.0, ((val - 40.0) / 45.0) * 58.0)
@@ -91,25 +91,29 @@ def render_scouting_card(row: pd.Series, pillar_codes: list, role_name: str, out
                                     facecolor=col, edgecolor='none'))
         ax.text(88, y, str(val), color=col, fontsize=12, fontweight='bold', ha='center', va='center')
 
-    # Contextual Champion Pool & Draft Audit Section (0% Weight)
+    # Contextual Audits (0% Weight): Pool Depth & Flex Form
     ax.plot([8, 92], [42, 42], color='#334155', linewidth=1.2)
     ax.text(9, 36.5, "CONTEXTUAL AUDITS (0% OVR WEIGHT)", color='#94a3b8', fontsize=8.5, fontweight='bold')
 
-    for code, label, y in [('DPT', 'Pool Depth', 29), ('FLX', 'Flexibility', 21)]:
-        val = int(row[code])
-        col = stat_color(val)
+    for code, y in [('DPT', 29), ('FLX', 21)]:
+        raw_val = row[code]
         ax.text(9, y, code, color='#f8fafc', fontsize=10.5, fontweight='bold', va='center')
         ax.add_patch(FancyBboxPatch((23, y - 2.0), 58, 4.0, boxstyle='round,pad=0,rounding_size=1.1',
                                     facecolor='#0f172a', edgecolor='none'))
-        fill_w = max(2.0, ((val - 40.0) / 45.0) * 58.0)
-        ax.add_patch(FancyBboxPatch((23, y - 2.0), fill_w, 4.0, boxstyle='round,pad=0,rounding_size=1.1',
-                                    facecolor=col, edgecolor='none'))
-        ax.text(88, y, str(val), color=col, fontsize=11.5, fontweight='bold', ha='center', va='center')
+        if pd.notna(raw_val):
+            val = int(raw_val)
+            col = stat_color(val)
+            fill_w = max(2.0, ((val - 40.0) / 45.0) * 58.0)
+            ax.add_patch(FancyBboxPatch((23, y - 2.0), fill_w, 4.0, boxstyle='round,pad=0,rounding_size=1.1',
+                                        facecolor=col, edgecolor='none'))
+            ax.text(88, y, str(val), color=col, fontsize=11.5, fontweight='bold', ha='center', va='center')
+        else:
+            ax.text(88, y, "N/A", color='#94a3b8', fontsize=10, fontweight='bold', ha='center', va='center')
 
-    # Footer metadata: CON% & DRF Tag
+    # Footer metadata
     tag = row['Draft_Context']
     tag_col = '#22c55e' if tag == 'Weak-Side Burden' else ('#f87171' if tag == 'Counter-Pick Luxury' else '#cbd5e1')
-    ax.text(9, 10.5, f"CON%: {row['CON%']:.1f}%  ({int(row['Viable_Champs_Count'])}/{int(row['Total_Champs_Played'])} viable)",
+    ax.text(9, 10.5, f"CON%: {row['CON%']:.1f}%  ({int(row['Viable_Unique_Champs'])}/{int(row['Unique_Champs'])} viable)",
             color='#cbd5e1', fontsize=9)
     ax.text(91, 10.5, f"DRF: {row['DRF']:+.2f} ({tag})",
             color=tag_col, fontsize=9, fontweight='bold', ha='right')
@@ -127,30 +131,29 @@ def run_scouting_cards(role: str, top_n: int = 15):
 
     pillar_codes = list(cfg['pillars'].keys())
 
-    # Hybrid Calibration: Linear OVR (preserves elite outlier separation) + Rankit Sub-Attributes (parity across pillars)
+    # Hybrid Calibration: Linear OVR + Rankit Sub-Attributes (exact v1 DPT & FLX mapping)
     df['OVR'] = scale_linear_fifa(df['Holistic_Impact_Score'], center=62.0, spread=5.0, low=40.0, high=85.0)
     for code in pillar_codes:
         df[code] = scale_rankit_fifa(df[f'Z_{code}_Smoothed'], center=62.0, spread=8.5, low=40.0, high=85.0)
 
-    df['DPT'] = scale_rankit_fifa(df['Effective_Viable_Pool'], center=62.0, spread=8.5, low=40.0, high=85.0)
-    df['FLX'] = scale_rankit_fifa(df['Champion_Flexibility_Index'], center=62.0, spread=8.5, low=40.0, high=85.0)
-    df['CON%'] = (df['Consistent_Game_Share'] * 100.0).round(1)
+    df['DPT'] = scale_rankit_fifa(df['Z_Viable_Pool_Depth'], center=62.0, spread=8.5, low=40.0, high=85.0)
+    df['FLX'] = scale_rankit_fifa(df['Flex_Dropoff_Z'], center=62.0, spread=8.5, low=40.0, high=85.0)
+    df['CON%'] = (df['Consistent_Game_Share'] * 100.0).clip(0, 100).round(1)
     df['DRF'] = df['Z_Setup_Difficulty'].round(2)
     df['Draft_Context'] = df['Z_Setup_Difficulty'].apply(draft_context_tag)
 
     export_cols = (
         ['Rank', 'playername', 'Team', 'League', 'games', 'OVR']
         + pillar_codes
-        + ['DPT', 'FLX', 'CON%', 'DRF', 'Draft_Context', 'Viable_Champs_Count', 'Total_Champs_Played', 'Holistic_Impact_Score']
+        + ['DPT', 'FLX', 'CON%', 'DRF', 'Draft_Context', 'Viable_Unique_Champs', 'Unique_Champs', 'Holistic_Impact_Score']
     )
     out_csv = os.path.join(out_dir, 'Scouting_Ratings_FIFA.csv')
     df[export_cols].to_csv(out_csv, index=False)
 
-    # Distribution diagnostics
     stat_cols = ['OVR'] + pillar_codes + ['DPT', 'FLX']
     print(f"[SUCCESS] {cfg['display_name']} FIFA Scouting Ratings saved -> {out_csv}")
     print("\n--- RATING DISTRIBUTION DIAGNOSTICS ---")
-    print(df[stat_cols].agg(['mean', 'std', 'min', 'max']).round(2).to_string())
+    print(df[stat_cols].astype(float).agg(['mean', 'std', 'min', 'max']).round(2).to_string())
 
     top_df = df.head(top_n)
     disp_cols = ['Rank', 'playername', 'Team', 'League', 'games', 'OVR'] + pillar_codes + ['DPT', 'FLX', 'CON%', 'DRF', 'Draft_Context']
@@ -162,7 +165,6 @@ def run_scouting_cards(role: str, top_n: int = 15):
     bal = (top_df['Draft_Context'] == 'Balanced Draft').sum()
     print(f"\n[TOP {top_n} DRAFT CONTEXT BREAKDOWN] Counter-Pick Luxury: {lux}/{top_n} | Balanced: {bal}/{top_n} | Weak-Side Burden: {bur}/{top_n}")
 
-    # Render Top-N PNG Scouting Cards
     cards_dir = os.path.join(out_dir, 'scouting_cards')
     for _, row in top_df.iterrows():
         safe_name = re.sub(r'[^A-Za-z0-9_-]+', '_', str(row['playername']))

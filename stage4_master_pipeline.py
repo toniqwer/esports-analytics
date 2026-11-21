@@ -78,13 +78,14 @@ def run_master_pipeline(role: str):
     pool_path = os.path.join(out_dir, 'champion_pool_results.csv')
     if os.path.exists(pool_path):
         pool = pd.read_csv(pool_path)[[
-            'playername', 'Total_Champs_Played', 'Viable_Champs_Count',
-            'Raw_Hill_Pool', 'Effective_Viable_Pool',
-            'Champion_Flexibility_Index', 'Consistent_Game_Share'
+            'playername', 'Unique_Champs', 'Viable_Unique_Champs',
+            'Raw_Effective_Champs', 'Viable_Effective_Champs', 'Viable_Game_Share',
+            'Consistent_Effective_Champs', 'Consistent_Game_Share', 'Consistency_Pool_Drop',
+            'Flex_Dropoff_Z', 'Z_Viable_Pool_Depth',
         ]]
         master = master.merge(pool, on='playername', how='left')
 
-    # Attach player primary domestic/ERL league & most recent team from raw data
+    # Pair Team and League consistently from latest domestic row (fallback to EM)
     meta_raw = pd.read_csv(
         DATA_FILE,
         usecols=['gameid', 'date', 'league', 'position', 'playername', 'teamname'],
@@ -94,7 +95,6 @@ def run_master_pipeline(role: str):
         subset=['playername']
     ).sort_values('date')
 
-    # Pair Team and League consistently from latest domestic row (fallback to EM)
     dom_last = meta_erl[meta_erl['league'] != 'EM'].groupby('playername')[['teamname', 'league']].last()
     any_last = meta_erl.groupby('playername')[['teamname', 'league']].last()
     meta_paired = dom_last.combine_first(any_last).rename(columns={'teamname': 'Team', 'league': 'League'})
