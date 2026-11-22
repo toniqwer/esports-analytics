@@ -27,9 +27,9 @@ ROLE_CONFIGS = {
         'shrinkage_c': 18,
         'pillars': {
             'TMP': {'col': 'weighted_laning_score', 'weight': 0.25, 'label': 'Early Tempo'},
-            'EFF': {'col': 'weighted_eff_score',    'weight': 0.20, 'label': 'Combat Value'},
-            'OBJ': {'col': 'weighted_macro_score',  'weight': 0.35, 'label': 'Objectives'},
-            'SUR': {'col': 'weighted_surv_score',   'weight': 0.20, 'label': 'Survivability'},
+            'EFF': {'col': 'weighted_eff_score',    'weight': 0.25, 'label': 'Combat Value'},
+            'OBJ': {'col': 'weighted_macro_score',  'weight': 0.25, 'label': 'Objectives'},
+            'SUR': {'col': 'weighted_surv_score',   'weight': 0.25, 'label': 'Survivability'},
         },
     },
     'mid': {

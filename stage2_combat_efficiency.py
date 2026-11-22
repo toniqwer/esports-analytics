@@ -30,8 +30,8 @@ def run_combat_efficiency(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid'}:
-        raise NotImplementedError(f"Combat efficiency currently supports 'top' and 'mid' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng'}:
+        raise NotImplementedError(f"Combat efficiency currently supports 'top', 'mid', and 'jng' (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
@@ -61,12 +61,14 @@ def run_combat_efficiency(role: str):
     dpm_resid = erl['dpm'].values - reg_dpm.predict(X_dpm)
     z_dpm_resid = (dpm_resid - dpm_resid.mean()) / dpm_resid.std()
 
-    if pos == 'top':
+    if pos in {'top', 'jng'}:
         X_mit = erl[['earned gpm', 'game_min', 'champ_base_mit_ratio']].values
         reg_mit = LinearRegression().fit(X_mit, erl['mit_to_taken'].values, sample_weight=eff_w.values)
         mit_resid = erl['mit_to_taken'].values - reg_mit.predict(X_mit)
         z_mit_resid = (mit_resid - mit_resid.mean()) / mit_resid.std()
-        raw_blend = 0.75 * z_dpm_resid + 0.25 * z_mit_resid
+
+        w_dpm, w_mit = (0.75, 0.25) if pos == 'top' else (0.80, 0.20)
+        raw_blend = w_dpm * z_dpm_resid + w_mit * z_mit_resid
         r2_mit = reg_mit.score(X_mit, erl['mit_to_taken'].values, sample_weight=eff_w.values)
     else:
         z_mit_resid = np.zeros_like(z_dpm_resid)
@@ -89,12 +91,16 @@ def run_combat_efficiency(role: str):
     print(f"[SUCCESS] {cfg['display_name']} Combat Value (EFF) fitted on {len(erl):,} ERL player-games.")
     print(f"          DPM (vs GoldShare) R^2={r2_dpm:.3f} | Mit-to-Taken (vs eGPM) R^2={r2_mit:.3f}")
 
-    if pos == 'top':
+    if pos in {'top', 'jng'}:
         X_joint = np.column_stack([z_dpm_resid, z_mit_resid, erl['ally_gd15'].values / 1000.0])
         lj = LogisticRegression().fit(X_joint, erl['result'].values, sample_weight=eff_w.values)
         b_d, b_m = lj.coef_[0][0], lj.coef_[0][1]
         print(f"          [EMPIRICAL] Joint Win Betas -> DPM: {b_d:+.3f} | Mit-Ratio: {b_m:+.3f} "
               f"({100*b_d/(b_d+b_m):.1f}% / {100*b_m/(b_d+b_m):.1f}%)")
+        q75_mit = erl['champ_base_mit_ratio'].quantile(0.75)
+        q75_dpm = erl['champ_base_dpm'].quantile(0.75)
+        print(f"          [ARCHETYPE] Tank Q4 mean EFF={erl[erl['champ_base_mit_ratio'] >= q75_mit]['raw_eff_score'].mean():+.3f} | "
+              f"Carry Q4 mean EFF={erl[erl['champ_base_dpm'] >= q75_dpm]['raw_eff_score'].mean():+.3f}")
 
 
 if __name__ == '__main__':

@@ -21,8 +21,8 @@ def run_laning_rapm(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid'}:
-        raise NotImplementedError(f"1v1 Laning RAPM currently supports 'top' and 'mid' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng'}:
+        raise NotImplementedError(f"Early RAPM currently supports 'top', 'mid', and 'jng' (got '{pos}').")
 
     lopo_path = os.path.join(out_dir, 'game_lopo_matchups.csv')
     if not os.path.exists(lopo_path):
@@ -45,6 +45,15 @@ def run_laning_rapm(role: str):
 
     blue_comps = comp_df[comp_df['side_norm'] == 'blue'].rename(columns={'role_champ': 'blue_champs'})[['gameid', 'blue_champs']]
     red_comps = comp_df[comp_df['side_norm'] == 'red'].rename(columns={'role_champ': 'red_champs'})[['gameid', 'red_champs']]
+
+    # Compute Blue-side 4-laner average GD@15 (strictly zero-sum with Red; controls lane priority for Jungle)
+    laners_blue_gd15 = (
+        erl_all[(erl_all['side_norm'] == 'blue') & (erl_all['position'] != pos)]
+        .dropna(subset=['golddiffat15'])
+        .groupby('gameid')['golddiffat15']
+        .mean()
+        .reset_index(name='blue_laners_gd15')
+    )
 
     role_df = erl_all[erl_all['position'] == pos].dropna(
         subset=['playername', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
@@ -73,8 +82,11 @@ def run_laning_rapm(role: str):
         blue_rows.merge(red_rows, on='gameid', how='inner')
         .merge(blue_comps, on='gameid', how='inner')
         .merge(red_comps, on='gameid', how='inner')
+        .merge(laners_blue_gd15, on='gameid', how='inner')
         .reset_index(drop=True)
     )
+    games['z_laners_gd15'] = games['blue_laners_gd15'] / games['blue_laners_gd15'].std()
+
     league_w, split_rel, eff_w = compute_weight_components(games, weights)
     games['effective_weight'] = eff_w
 
@@ -102,18 +114,30 @@ def run_laning_rapm(role: str):
     X_champs = csr_matrix((c_vals, (c_rows, c_cols)), shape=(n_games, len(all_champs)))
     X_ltpo = csr_matrix(games['ltpo_expected_lane_comp'].values.reshape(-1, 1))
 
-    X = hstack([X_players, X_champs, X_ltpo]).tocsr()
+    blocks = [X_players, X_champs, X_ltpo]
+    if pos == 'jng':
+        X_laners = csr_matrix(games['z_laners_gd15'].values.reshape(-1, 1))
+        blocks.append(X_laners)
+
+    X = hstack(blocks).tocsr()
     y = games['lane_comp'].values
     w = eff_w.values
 
     model = RidgeCV(alphas=np.logspace(0, 3, 25), fit_intercept=True)
     model.fit(X, y, sample_weight=w)
 
-    beta_players = model.coef_[:len(players)]
-    beta_champs = model.coef_[len(players):len(players) + len(all_champs)]
-    beta_ltpo = float(model.coef_[-1])
+    n_p = len(players)
+    n_c = len(all_champs)
+    beta_players = model.coef_[:n_p]
+    beta_champs = model.coef_[n_p:n_p + n_c]
+    beta_ltpo = float(model.coef_[n_p + n_c])
 
     context_blue = model.intercept_ + X_champs.dot(beta_champs) + beta_ltpo * games['ltpo_expected_lane_comp'].values
+    beta_laners = 0.0
+    if pos == 'jng':
+        beta_laners = float(model.coef_[n_p + n_c + 1])
+        context_blue = context_blue + beta_laners * games['z_laners_gd15'].values
+
     blue_b = games['blue_player'].map(p_idx).map(lambda i: beta_players[i]).values
     red_b = games['red_player'].map(p_idx).map(lambda i: beta_players[i]).values
 
@@ -142,9 +166,10 @@ def run_laning_rapm(role: str):
     out_df.to_csv(os.path.join(out_dir, 'early_laning_rapm.csv'), index=False)
 
     r2 = model.score(X, y, sample_weight=w)
-    print(f"[SUCCESS] {cfg['display_name']} Laning RAPM fitted on {n_games:,} ERL games ({len(players)} players).")
+    extra = f" | Laners GD@15 Beta={beta_laners:+.3f}" if pos == 'jng' else ""
+    print(f"[SUCCESS] {cfg['display_name']} Early RAPM fitted on {n_games:,} ERL games ({len(players)} players).")
     print(f"          Best alpha={model.alpha_:.2f} | Blue intercept={model.intercept_:+.3f} | "
-          f"LTPO Beta={beta_ltpo:+.3f} | Weighted R^2={r2:.3f}")
+          f"LTPO Beta={beta_ltpo:+.3f}{extra} | Weighted R^2={r2:.3f}")
 
 
 if __name__ == '__main__':

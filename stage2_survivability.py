@@ -30,8 +30,8 @@ def run_survivability(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid'}:
-        raise NotImplementedError(f"Survivability currently supports 'top' and 'mid' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng'}:
+        raise NotImplementedError(f"Survivability currently supports 'top', 'mid', and 'jng' (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
@@ -71,7 +71,7 @@ def run_survivability(role: str):
     else:
         erl['ltpo_expected_gd15'] = 0.0
 
-    if pos == 'top':
+    if pos in {'top', 'jng'}:
         X_p15 = erl[['post15_min', 'champ_base_deaths_post15', 'ally_deaths_post15']].values
         reg_p15 = LinearRegression().fit(X_p15, erl['deaths_post15'].values, sample_weight=eff_w.values)
         p15_resid = reg_p15.predict(X_p15) - erl['deaths_post15'].values
@@ -82,7 +82,8 @@ def run_survivability(role: str):
         early_resid = reg_early.predict(X_early) - erl['deathsat15'].values
         z_early = (early_resid - early_resid.mean()) / early_resid.std()
 
-        raw_blend = 0.65 * z_p15 + 0.35 * z_early
+        w_p15, w_early = (0.65, 0.35) if pos == 'top' else (0.70, 0.30)
+        raw_blend = w_p15 * z_p15 + w_early * z_early
         r2_main = reg_p15.score(X_p15, erl['deaths_post15'].values, sample_weight=eff_w.values)
         r2_early = reg_early.score(X_early, erl['deathsat15'].values, sample_weight=eff_w.values)
     else:
@@ -108,7 +109,7 @@ def run_survivability(role: str):
     erl[out_cols].to_csv(os.path.join(out_dir, 'survivability_results.csv'), index=False)
 
     print(f"[SUCCESS] {cfg['display_name']} Survivability (SUR) fitted on {len(erl):,} ERL player-games.")
-    print(f"          Post-15m/Full Deaths R^2={r2_main:.3f} | Early 0-15m Anti-Gank R^2={r2_early:.3f}")
+    print(f"          Post-15m/Full Deaths R^2={r2_main:.3f} | Early 0-15m Discipline R^2={r2_early:.3f}")
 
 
 if __name__ == '__main__':

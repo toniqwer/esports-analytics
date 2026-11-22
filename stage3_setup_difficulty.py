@@ -11,8 +11,8 @@ def run_setup_difficulty(role: str):
     out_dir = get_role_output_dir(role)
     _, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid'}:
-        raise NotImplementedError(f"1v1 LOPO setup difficulty currently supports 'top' and 'mid' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng'}:
+        raise NotImplementedError(f"1v1 LOPO setup difficulty currently supports 'top', 'mid', and 'jng' (got '{pos}').")
 
     cols = ['gameid', 'league', 'side', 'position', 'playername', 'champion', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
