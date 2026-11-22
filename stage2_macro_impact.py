@@ -41,8 +41,8 @@ def run_macro_impact(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng'}:
-        raise NotImplementedError(f"Macro/Objective impact currently supports 'top', 'mid', and 'jng' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot'}:
+        raise NotImplementedError(f"Macro/Objective impact currently supports top, mid, jng, bot (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
@@ -91,8 +91,17 @@ def run_macro_impact(role: str):
     players['team_kpm'] = team_kills / players['game_min']
     players['kp'] = (players['kills'] + players['assists']) / team_kills.clip(lower=1.0)
 
-    team_gd15 = players.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum')
-    players['other_lanes_gd15'] = (team_gd15 - players['golddiffat15']) / 4.0
+    if pos in {'bot', 'sup'}:
+        topside_gd15 = (
+            players[players['position'].isin(['top', 'jng', 'mid'])]
+            .groupby(['gameid', 'side_norm'])['golddiffat15']
+            .mean()
+            .reset_index(name='other_lanes_gd15')
+        )
+        players = players.merge(topside_gd15, on=['gameid', 'side_norm'], how='inner')
+    else:
+        team_gd15 = players.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum')
+        players['other_lanes_gd15'] = (team_gd15 - players['golddiffat15']) / 4.0
 
     # Leak-free Global Pro LOPO champion-role OPM baselines summed across all 5 allied champions
     opm_target = 'team_neutral_opm' if pos == 'jng' else 'team_opm'
@@ -139,14 +148,15 @@ def run_macro_impact(role: str):
     z_opm_gated = np.where(z_opm_resid >= 0.0, z_opm_resid * exec_w, z_opm_resid / exec_w)
     z_opm_gated = (z_opm_gated - z_opm_gated.mean()) / z_opm_gated.std()
 
-    if pos == 'top':
+    if pos in {'top', 'bot'}:
         X_sec = erl[['game_min', 'golddiffat15', 'other_lanes_gd15', 'champ_base_tower_dpm']].values
         reg_sec = LinearRegression().fit(X_sec, erl['tower_dpm'].values, sample_weight=eff_w.values)
         sec_resid = erl['tower_dpm'].values - reg_sec.predict(X_sec)
         z_sec_resid = (sec_resid - sec_resid.mean()) / sec_resid.std()
-        raw_blend = 0.75 * z_opm_gated + 0.25 * z_sec_resid
+        w_opm, w_sec = (0.75, 0.25) if pos == 'top' else (0.55, 0.45)
+        raw_blend = w_opm * z_opm_gated + w_sec * z_sec_resid
         r2_sec = reg_sec.score(X_sec, erl['tower_dpm'].values, sample_weight=eff_w.values)
-        sec_label = 'Side-Lane Siege'
+        sec_label = 'Side-Lane Siege' if pos == 'top' else 'Tower Siege'
     elif pos == 'jng':
         X_sec = erl[['game_min', 'other_lanes_gd15', 'champ_base_vspm']].values
         reg_sec = LinearRegression().fit(X_sec, erl['vspm_calc'].values, sample_weight=eff_w.values)

@@ -21,8 +21,8 @@ def run_laning_rapm(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng'}:
-        raise NotImplementedError(f"Early RAPM currently supports 'top', 'mid', and 'jng' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot'}:
+        raise NotImplementedError(f"Early RAPM currently supports top, mid, jng, bot (got '{pos}').")
 
     lopo_path = os.path.join(out_dir, 'game_lopo_matchups.csv')
     if not os.path.exists(lopo_path):

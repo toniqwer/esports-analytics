@@ -52,9 +52,9 @@ ROLE_CONFIGS = {
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
-            'LAN': {'col': 'weighted_laning_score', 'weight': 0.20, 'label': 'Laning'},
-            'EFF': {'col': 'weighted_eff_score',    'weight': 0.35, 'label': 'Damage Eff.'},
-            'MAC': {'col': 'weighted_macro_score',  'weight': 0.20, 'label': 'Macro'},
+            'LAN': {'col': 'weighted_laning_score', 'weight': 0.25, 'label': 'Laning'},
+            'EFF': {'col': 'weighted_eff_score',    'weight': 0.25, 'label': 'Damage Eff.'},
+            'MAC': {'col': 'weighted_macro_score',  'weight': 0.25, 'label': 'Macro & Siege'},
             'SUR': {'col': 'weighted_surv_score',   'weight': 0.25, 'label': 'Survivability'},
         },
     },
@@ -65,10 +65,10 @@ ROLE_CONFIGS = {
         'min_games': 10,
         'shrinkage_c': 18,
         'pillars': {
-            'RME': {'col': 'weighted_laning_score', 'weight': 0.20, 'label': 'Lane / Roam'},
-            'VIS': {'col': 'weighted_eff_score',    'weight': 0.30, 'label': 'Vision'},
-            'PLY': {'col': 'weighted_macro_score',  'weight': 0.30, 'label': 'Playmaking'},
-            'SUR': {'col': 'weighted_surv_score',   'weight': 0.20, 'label': 'Survivability'},
+            'RME': {'col': 'weighted_laning_score', 'weight': 0.25, 'label': 'Lane / Roam'},
+            'VIS': {'col': 'weighted_eff_score',    'weight': 0.25, 'label': 'Vision'},
+            'PLY': {'col': 'weighted_macro_score',  'weight': 0.25, 'label': 'Playmaking'},
+            'SUR': {'col': 'weighted_surv_score',   'weight': 0.25, 'label': 'Survivability'},
         },
     },
 }

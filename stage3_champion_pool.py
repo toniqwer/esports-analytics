@@ -53,10 +53,23 @@ def run_champion_pool(role: str):
         subset=['gameid', 'side', 'playername', 'golddiffat15']
     ).copy()
     erl_p['side_norm'] = erl_p['side'].str.lower()
-    team_gd15 = erl_p.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum')
-    erl_p['teammate_avg_gd15'] = (team_gd15 - erl_p['golddiffat15']) / 4.0
 
-    role_tm = erl_p[erl_p['position'] == pos][['gameid', 'side_norm', 'playername', 'teammate_avg_gd15']]
+    # For 2v2 Bot/Sup, neutralize strictly against Topside 3 (excludes 2v2 lane partner)
+    if pos in {'bot', 'sup'}:
+        ext_gd15 = (
+            erl_p[erl_p['position'].isin(['top', 'jng', 'mid'])]
+            .groupby(['gameid', 'side_norm'])['golddiffat15']
+            .mean()
+            .reset_index(name='teammate_avg_gd15')
+        )
+        role_tm = erl_p[erl_p['position'] == pos][['gameid', 'side_norm', 'playername']].merge(
+            ext_gd15, on=['gameid', 'side_norm'], how='inner'
+        )
+    else:
+        team_gd15 = erl_p.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum')
+        erl_p['teammate_avg_gd15'] = (team_gd15 - erl_p['golddiffat15']) / 4.0
+        role_tm = erl_p[erl_p['position'] == pos][['gameid', 'side_norm', 'playername', 'teammate_avg_gd15']]
+
     games = games.merge(role_tm, on=['gameid', 'side_norm', 'playername'], how='inner')
 
     p_weights = [p['weight'] for p in cfg['pillars'].values()]

@@ -30,8 +30,8 @@ def run_combat_efficiency(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng'}:
-        raise NotImplementedError(f"Combat efficiency currently supports 'top', 'mid', and 'jng' (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot'}:
+        raise NotImplementedError(f"Combat efficiency currently supports top, mid, jng, bot (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
