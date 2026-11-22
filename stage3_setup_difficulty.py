@@ -11,8 +11,8 @@ def run_setup_difficulty(role: str):
     out_dir = get_role_output_dir(role)
     _, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng', 'bot'}:
-        raise NotImplementedError(f"1v1 LOPO setup difficulty currently supports top, mid, jng, bot (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot', 'sup'}:
+        raise NotImplementedError(f"1v1 LOPO setup difficulty supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = ['gameid', 'league', 'side', 'position', 'playername', 'champion', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
@@ -21,9 +21,15 @@ def run_setup_difficulty(role: str):
     # Global standardized 15-minute lane composite (mean=0 by symmetry across opposing sides)
     for col in ['golddiffat15', 'xpdiffat15', 'csdiffat15']:
         role_df[f'z_{col}'] = role_df[col] / role_df[col].std()
-    role_df['lane_comp'] = (
-        role_df['z_golddiffat15'] + role_df['z_xpdiffat15'] + role_df['z_csdiffat15']
-    ) / 3.0
+
+    if pos == 'sup':
+        role_df['lane_comp'] = (
+            role_df['z_golddiffat15'] + role_df['z_xpdiffat15']
+        ) / 2.0
+    else:
+        role_df['lane_comp'] = (
+            role_df['z_golddiffat15'] + role_df['z_xpdiffat15'] + role_df['z_csdiffat15']
+        ) / 3.0
 
     # Pair each player with their exact lane opponent in the same game
     opp = role_df[['gameid', 'side', 'playername', 'champion']].rename(

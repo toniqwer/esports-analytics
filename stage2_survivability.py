@@ -30,8 +30,8 @@ def run_survivability(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng', 'bot'}:
-        raise NotImplementedError(f"Survivability currently supports top, mid, jng, bot (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot', 'sup'}:
+        raise NotImplementedError(f"Survivability supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
@@ -71,7 +71,7 @@ def run_survivability(role: str):
     else:
         erl['ltpo_expected_gd15'] = 0.0
 
-    if pos in {'top', 'jng', 'bot'}:
+    if pos in {'top', 'jng', 'bot', 'sup'}:
         X_p15 = erl[['post15_min', 'champ_base_deaths_post15', 'ally_deaths_post15']].values
         reg_p15 = LinearRegression().fit(X_p15, erl['deaths_post15'].values, sample_weight=eff_w.values)
         p15_resid = reg_p15.predict(X_p15) - erl['deaths_post15'].values
@@ -82,7 +82,7 @@ def run_survivability(role: str):
         early_resid = reg_early.predict(X_early) - erl['deathsat15'].values
         z_early = (early_resid - early_resid.mean()) / early_resid.std()
 
-        blend_map = {'top': (0.65, 0.35), 'jng': (0.70, 0.30), 'bot': (0.45, 0.55)}
+        blend_map = {'top': (0.65, 0.35), 'jng': (0.70, 0.30), 'bot': (0.45, 0.55), 'sup': (0.50, 0.50)}
         w_p15, w_early = blend_map[pos]
         raw_blend = w_p15 * z_p15 + w_early * z_early
         r2_main = reg_p15.score(X_p15, erl['deaths_post15'].values, sample_weight=eff_w.values)

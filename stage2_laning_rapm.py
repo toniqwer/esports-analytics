@@ -21,8 +21,8 @@ def run_laning_rapm(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng', 'bot'}:
-        raise NotImplementedError(f"Early RAPM currently supports top, mid, jng, bot (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot', 'sup'}:
+        raise NotImplementedError(f"Early RAPM supports top, mid, jng, bot, sup (got '{pos}').")
 
     lopo_path = os.path.join(out_dir, 'game_lopo_matchups.csv')
     if not os.path.exists(lopo_path):
@@ -30,7 +30,7 @@ def run_laning_rapm(role: str):
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
-        'golddiffat15', 'xpdiffat15', 'csdiffat15'
+        'golddiffat15', 'xpdiffat15', 'csdiffat15', 'killsat15', 'assistsat15'
     ]
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
     erl_all = raw[
@@ -55,9 +55,10 @@ def run_laning_rapm(role: str):
         .reset_index(name='blue_laners_gd15')
     )
 
-    role_df = erl_all[erl_all['position'] == pos].dropna(
-        subset=['playername', 'golddiffat15', 'xpdiffat15', 'csdiffat15']
-    ).copy()
+    req_stats = ['playername', 'golddiffat15', 'xpdiffat15', 'killsat15', 'assistsat15'] if pos == 'sup' else [
+        'playername', 'golddiffat15', 'xpdiffat15', 'csdiffat15'
+    ]
+    role_df = erl_all[erl_all['position'] == pos].dropna(subset=req_stats).copy()
 
     lopo_df = pd.read_csv(lopo_path)[['gameid', 'side', 'playername', 'ltpo_expected_lane_comp']]
     lopo_df['side_norm'] = lopo_df['side'].str.lower()
@@ -67,15 +68,23 @@ def run_laning_rapm(role: str):
         how='inner',
     )
 
-    for c in ['golddiffat15', 'xpdiffat15', 'csdiffat15']:
+    for c in ['golddiffat15', 'xpdiffat15']:
         role_df[f'z_{c}'] = role_df[c] / role_df[c].std()
-    role_df['lane_comp'] = (role_df['z_golddiffat15'] + role_df['z_xpdiffat15'] + role_df['z_csdiffat15']) / 3.0
+
+    if pos == 'sup':
+        role_df['ka15'] = role_df['killsat15'] + role_df['assistsat15']
+        gx15 = (role_df['z_golddiffat15'] + role_df['z_xpdiffat15']) / 2.0
+        role_df['gx15_norm'] = gx15 / gx15.std()
+    else:
+        role_df['z_csdiffat15'] = role_df['csdiffat15'] / role_df['csdiffat15'].std()
+        role_df['lane_comp'] = (role_df['z_golddiffat15'] + role_df['z_xpdiffat15'] + role_df['z_csdiffat15']) / 3.0
 
     blue_rows = role_df[role_df['side_norm'] == 'blue'].rename(
-        columns={'playername': 'blue_player', 'champion': 'blue_champ'}
+        columns={'playername': 'blue_player', 'champion': 'blue_champ', 'ka15': 'blue_ka15'}
     )
-    red_rows = role_df[role_df['side_norm'] == 'red'][['gameid', 'playername', 'champion']].rename(
-        columns={'playername': 'red_player', 'champion': 'red_champ'}
+    red_keep = ['gameid', 'playername', 'champion'] + (['ka15'] if pos == 'sup' else [])
+    red_rows = role_df[role_df['side_norm'] == 'red'][red_keep].rename(
+        columns={'playername': 'red_player', 'champion': 'red_champ', 'ka15': 'red_ka15'}
     )
 
     games = (
@@ -86,6 +95,13 @@ def run_laning_rapm(role: str):
         .reset_index(drop=True)
     )
     games['z_laners_gd15'] = games['blue_laners_gd15'] / games['blue_laners_gd15'].std()
+
+    if pos == 'sup':
+        ka15_diff = games['blue_ka15'] - games['red_ka15']
+        z_ka15_diff = ka15_diff / ka15_diff.std()
+        # Empirical 75/25 blend (GX@15 vs KA@15 diff); drops negative-signal CSD@15
+        y_raw = 0.75 * games['gx15_norm'].values + 0.25 * z_ka15_diff.values
+        games['lane_comp'] = y_raw / y_raw.std()
 
     league_w, split_rel, eff_w = compute_weight_components(games, weights)
     games['effective_weight'] = eff_w

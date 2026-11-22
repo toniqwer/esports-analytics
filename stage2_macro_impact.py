@@ -41,8 +41,8 @@ def run_macro_impact(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng', 'bot'}:
-        raise NotImplementedError(f"Macro/Objective impact currently supports top, mid, jng, bot (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot', 'sup'}:
+        raise NotImplementedError(f"Macro/Playmaking impact supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
@@ -78,6 +78,8 @@ def run_macro_impact(role: str):
              'kills', 'assists', 'cspm', 'golddiffat15', 'damagetotowers']
     if pos == 'jng':
         p_req += ['monsterkills', 'visionscore']
+    elif pos == 'sup':
+        p_req += ['visionscore']
 
     players = raw[raw['position'].isin(['top', 'jng', 'mid', 'bot', 'sup'])].dropna(subset=p_req).copy()
     players['game_min'] = players['gamelength'] / 60.0
@@ -116,6 +118,11 @@ def run_macro_impact(role: str):
         role_global['vspm_calc'] = role_global['visionscore'] / role_global['game_min']
         role_global['champ_base_mkpm'] = compute_global_lopo_baseline(role_global, 'mkpm', c_prior=10.0)
         role_global['champ_base_vspm'] = compute_global_lopo_baseline(role_global, 'vspm_calc', c_prior=10.0)
+    elif pos == 'sup':
+        role_global['apm'] = role_global['assists'] / role_global['game_min']
+        role_global['vspm_calc'] = role_global['visionscore'] / role_global['game_min']
+        role_global['champ_base_apm'] = compute_global_lopo_baseline(role_global, 'apm', c_prior=10.0)
+        role_global['champ_base_vspm'] = compute_global_lopo_baseline(role_global, 'vspm_calc', c_prior=10.0)
     else:
         role_global['tower_dpm'] = role_global['damagetotowers'] / role_global['game_min']
         role_global['champ_base_tower_dpm'] = compute_global_lopo_baseline(role_global, 'tower_dpm', c_prior=10.0)
@@ -131,7 +138,7 @@ def run_macro_impact(role: str):
     opm_resid = erl[opm_target].values - reg_opm.predict(X_opm)
     z_opm_resid = (opm_resid - opm_resid.mean()) / opm_resid.std()
 
-    # Individual Execution Gating (sign-safe): max(KP/xKP, Farm/xFarm) centered at role median=1.0
+    # Individual Execution Gating (sign-safe) centered at role median=1.0
     reg_kp = LinearRegression().fit(erl[['game_min', 'champ_base_kp']].values, erl['kp'].values, sample_weight=eff_w.values)
     xkp = np.clip(reg_kp.predict(erl[['game_min', 'champ_base_kp']].values), 0.15, None)
 
@@ -139,6 +146,14 @@ def run_macro_impact(role: str):
         reg_farm = LinearRegression().fit(erl[['game_min', 'champ_base_mkpm']].values, erl['mkpm'].values, sample_weight=eff_w.values)
         xfarm = np.clip(reg_farm.predict(erl[['game_min', 'champ_base_mkpm']].values), 1.5, None)
         raw_exec = np.maximum(erl['kp'].values / xkp, erl['mkpm'].values / xfarm)
+    elif pos == 'sup':
+        reg_vis = LinearRegression().fit(
+            erl[['game_min', 'other_lanes_gd15', 'champ_base_vspm']].values,
+            erl['vspm_calc'].values,
+            sample_weight=eff_w.values,
+        )
+        xvis = np.clip(reg_vis.predict(erl[['game_min', 'other_lanes_gd15', 'champ_base_vspm']].values), 0.5, None)
+        raw_exec = np.maximum(erl['kp'].values / xkp, erl['vspm_calc'].values / xvis)
     else:
         reg_farm = LinearRegression().fit(erl[['game_min', 'champ_base_cspm']].values, erl['cspm'].values, sample_weight=eff_w.values)
         xfarm = np.clip(reg_farm.predict(erl[['game_min', 'champ_base_cspm']].values), 2.0, None)
@@ -165,6 +180,14 @@ def run_macro_impact(role: str):
         raw_blend = 0.85 * z_opm_gated + 0.15 * z_sec_resid
         r2_sec = reg_sec.score(X_sec, erl['vspm_calc'].values, sample_weight=eff_w.values)
         sec_label = 'Vision VSPM'
+    elif pos == 'sup':
+        X_sec = erl[['team_kpm', 'game_min', 'champ_base_apm']].values
+        reg_sec = LinearRegression().fit(X_sec, erl['apm'].values, sample_weight=eff_w.values)
+        sec_resid = erl['apm'].values - reg_sec.predict(X_sec)
+        z_sec_resid = (sec_resid - sec_resid.mean()) / sec_resid.std()
+        raw_blend = 0.85 * z_opm_gated + 0.15 * z_sec_resid
+        r2_sec = reg_sec.score(X_sec, erl['apm'].values, sample_weight=eff_w.values)
+        sec_label = 'Playmaking APM'
     else:
         z_sec_resid = np.zeros_like(z_opm_gated)
         raw_blend = z_opm_gated
@@ -186,7 +209,7 @@ def run_macro_impact(role: str):
 
     r2_opm = reg_opm.score(X_opm, erl[opm_target].values, sample_weight=eff_w.values)
     opm_label = 'Neutral OPM' if pos == 'jng' else 'Team OPM'
-    print(f"[SUCCESS] {cfg['display_name']} Macro/Obj Impact fitted on {len(erl):,} ERL player-games.")
+    print(f"[SUCCESS] {cfg['display_name']} Macro/Playmaking fitted on {len(erl):,} ERL player-games.")
     print(f"          {opm_label} R^2={r2_opm:.3f} | {sec_label} R^2={r2_sec:.3f} | Exec Weight std={exec_w.std():.3f}")
 
 

@@ -30,25 +30,71 @@ def run_combat_efficiency(role: str):
     out_dir = get_role_output_dir(role)
     weights, erl_leagues = load_league_weights()
 
-    if pos not in {'top', 'mid', 'jng', 'bot'}:
-        raise NotImplementedError(f"Combat efficiency currently supports top, mid, jng, bot (got '{pos}').")
+    if pos not in {'top', 'mid', 'jng', 'bot', 'sup'}:
+        raise NotImplementedError(f"Combat/Vision efficiency supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
         'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
         'gamelength', 'result', 'golddiffat15', 'dpm', 'earned gpm', 'earnedgoldshare',
-        'damagemitigatedperminute', 'damagetakenperminute'
+        'damagemitigatedperminute', 'damagetakenperminute', 'visionscore'
     ]
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
-    req_cols = [c for c in cols if c != 'split']
+    req_cols = [c for c in cols if c not in {'split', 'visionscore'}] + (['visionscore'] if pos == 'sup' else [])
     players_all = raw[raw['position'].isin(['top', 'jng', 'mid', 'bot', 'sup'])].dropna(subset=req_cols).copy()
     players_all['side_norm'] = players_all['side'].str.lower()
     players_all['game_min'] = players_all['gamelength'] / 60.0
-    players_all['ally_gd15'] = (
-        players_all.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum') - players_all['golddiffat15']
-    ) / 4.0
+
+    if pos in {'bot', 'sup'}:
+        topside_gd15 = (
+            players_all[players_all['position'].isin(['top', 'jng', 'mid'])]
+            .groupby(['gameid', 'side_norm'])['golddiffat15']
+            .mean()
+            .reset_index(name='ally_gd15')
+        )
+        players_all = players_all.merge(topside_gd15, on=['gameid', 'side_norm'], how='inner')
+    else:
+        players_all['ally_gd15'] = (
+            players_all.groupby(['gameid', 'side_norm'])['golddiffat15'].transform('sum') - players_all['golddiffat15']
+        ) / 4.0
 
     role_global = players_all[players_all['position'] == pos].copy()
     role_global['mit_to_taken'] = role_global['damagemitigatedperminute'] / (role_global['damagetakenperminute'] + 1.0)
+
+    if pos == 'sup':
+        role_global['vspm_calc'] = role_global['visionscore'] / role_global['game_min']
+        role_global['champ_base_vspm'] = compute_global_lopo_baseline(role_global, 'vspm_calc', c_prior=10.0)
+        role_global['champ_base_mit_ratio'] = compute_global_lopo_baseline(role_global, 'mit_to_taken', c_prior=10.0)
+
+        erl = role_global[role_global['league'].isin(erl_leagues)].copy()
+        league_w, split_rel, eff_w = compute_weight_components(erl, weights)
+        erl['effective_weight'] = eff_w
+
+        X_vis = erl[['game_min', 'ally_gd15', 'champ_base_vspm']].values
+        reg_vis = LinearRegression().fit(X_vis, erl['vspm_calc'].values, sample_weight=eff_w.values)
+        vis_resid = erl['vspm_calc'].values - reg_vis.predict(X_vis)
+        z_vis = (vis_resid - vis_resid.mean()) / vis_resid.std()
+
+        erl['z_dpm_resid'] = z_vis
+        erl['z_mit_ratio_resid'] = 0.0
+        erl['raw_eff_score'] = z_vis
+        erl['weighted_eff_score'] = apply_asymmetric_weight(erl['raw_eff_score'], league_w, split_rel)
+
+        out_cols = [
+            'gameid', 'league', 'split', 'side', 'playername', 'champion',
+            'effective_weight', 'z_dpm_resid', 'z_mit_ratio_resid',
+            'raw_eff_score', 'weighted_eff_score'
+        ]
+        erl[out_cols].to_csv(os.path.join(out_dir, 'efficiency_results.csv'), index=False)
+
+        r2_vis = reg_vis.score(X_vis, erl['vspm_calc'].values, sample_weight=eff_w.values)
+        q75_mit = erl['champ_base_mit_ratio'].quantile(0.75)
+        q25_mit = erl['champ_base_mit_ratio'].quantile(0.25)
+        print(f"[SUCCESS] {cfg['display_name']} Vision Control (VIS) fitted on {len(erl):,} ERL player-games.")
+        print(f"          VSPM (vs GameMin + Topside + LOPO Champ) R^2={r2_vis:.3f}")
+        print(f"          [ARCHETYPE] Engage/Tank Q4 mean VIS={erl[erl['champ_base_mit_ratio'] >= q75_mit]['raw_eff_score'].mean():+.3f} | "
+              f"Enchanter/Ranged Q1 mean VIS={erl[erl['champ_base_mit_ratio'] <= q25_mit]['raw_eff_score'].mean():+.3f}")
+        return
+
     role_global['champ_base_dpm'] = compute_global_lopo_baseline(role_global, 'dpm', c_prior=10.0)
     role_global['champ_base_mit_ratio'] = compute_global_lopo_baseline(role_global, 'mit_to_taken', c_prior=10.0)
 
