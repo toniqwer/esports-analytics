@@ -129,7 +129,15 @@ def render_scouting_card(row: pd.Series, cfg: dict, out_path: str):
     ax_radar.set_yticklabels(['50', '62', '75', '85'], color='#64748b', fontsize=8)
     ax_radar.set_xticks(angles)
     ax_radar.set_xticklabels(names, color='#e2e8f0', fontsize=9.5, fontweight='bold')
-    ax_radar.tick_params(axis='x', pad=14)
+    ax_radar.tick_params(axis='x', pad=6)
+    for lbl, ang in zip(ax_radar.get_xticklabels(), angles):
+        deg = np.degrees(ang) % 360
+        if 15 < deg < 165:
+            lbl.set_horizontalalignment('left')
+        elif 195 < deg < 345:
+            lbl.set_horizontalalignment('right')
+        else:
+            lbl.set_horizontalalignment('center')
     ax_radar.spines['polar'].set_color('#334155')
     ax_radar.grid(color='#334155', linestyle='--', linewidth=0.8)
 
@@ -140,7 +148,7 @@ def render_scouting_card(row: pd.Series, cfg: dict, out_path: str):
 
     ax_radar.legend(loc='upper center', bbox_to_anchor=(0.5, -0.16), ncol=2, frameon=False, fontsize=8.5, labelcolor='#94a3b8')
 
-    plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='#0f172a')
+    plt.savefig(out_path, dpi=200, bbox_inches='tight', pad_inches=0.25, facecolor='#0f172a')
     plt.close(fig)
 
 

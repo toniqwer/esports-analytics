@@ -172,7 +172,7 @@ def plot_fig1_validation_dashboard(val_df: pd.DataFrame):
     ax1.set_ylim(0.45, 1.05)
     ax1.set_ylabel('Spearman-Brown Split-Half Reliability ($r_{sb}$)')
     ax1.set_title('A. Intra-Split Reliability by Role (2026 ERLs)')
-    ax1.legend(loc='lower right', fontsize=8.2, ncol=2)
+    ax1.legend(loc='upper center', bbox_to_anchor=(0.5, -0.14), fontsize=8.2, ncol=3)
 
     # Right: Draft Context Neutrality & Composite Skew
     y = np.arange(len(val_df))
@@ -194,7 +194,7 @@ def plot_fig1_validation_dashboard(val_df: pd.DataFrame):
     ax2.set_xlim(-0.48, 1.15)
     ax2.set_xlabel('Correlation / Skewness Value')
     ax2.set_title('B. Draft Neutrality & Distribution Shape')
-    ax2.legend(loc='lower right', fontsize=8.2)
+    ax2.legend(loc='upper center', bbox_to_anchor=(0.5, -0.14), fontsize=8.2, ncol=2)
 
     plt.tight_layout()
     out = os.path.join(FIG_DIR, 'fig1_5role_validation_dashboard.png')
@@ -312,10 +312,10 @@ def plot_fig3_translation_persistence(tr_df: pd.DataFrame, cohort_df: pd.DataFra
     bars = ax2.barh(sub_tax['Metric'], sub_tax['Mean_Delta'], color=clrs, alpha=0.85, edgecolor='#334155', linewidth=0.6, zorder=3)
     ax2.axvline(0.0, color='#334155', linewidth=1.0)
     for b in bars:
-        ax2.text(b.get_width() - 0.03, b.get_y() + b.get_height() / 2, f"{b.get_width():+.2f} Z",
-                 va='center', ha='right', fontsize=8.8, fontweight='bold', color='white')
+        ax2.text(b.get_width() - 0.025, b.get_y() + b.get_height() / 2, f"{b.get_width():+.2f} Z",
+                 va='center', ha='right', fontsize=8.8, fontweight='bold', color='#1e293b')
 
-    ax2.set_xlim(-1.32, 0.08)
+    ax2.set_xlim(-1.46, 0.08)
     ax2.invert_yaxis()
     ax2.set_xlabel('Mean Z-Score Shift (LEC Year $t+1$ minus ERL Year $t$)')
     ax2.set_title('B. Quantifying the "Tier-1 Tax" by Pillar')
@@ -382,6 +382,8 @@ def plot_fig4_translation_scatter(cohort_df: pd.DataFrame):
             px, py = t_obj.get_position()
             t_obj.set_position((px + 0.025, py + 0.025))
 
+    ax.set_xlim(x.min() - 0.10, x.max() + 0.18)
+    ax.set_ylim(y.min() - 0.10, y.max() + 0.12)
     ax.set_xlabel('ERL Context Skill Z-Score (Year $t$, Unweighted LOPO/RAPM Residuals)')
     ax.set_ylabel('Next-Year LEC Holistic Impact Z-Score (Year $t+1$)')
     ax.set_title(f'2022–2026 Cross-Tier Translation: ERL Context Skill vs. LEC Performance (n={len(strict)} Strict Call-Ups)')
