@@ -9,3 +9,7 @@ __pycache__/
 
 outputs/
 workspace_audit.txt
+
+# Large raw match datasets & local Python environment
+*_OraclesElixir.csv
+*.pyc
