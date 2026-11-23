@@ -60,7 +60,7 @@ def run_master_pipeline(role: str):
         z_raw_col = f'Z_{code}_Raw'
         z_col = f'Z_{code}_Smoothed'
         master[z_raw_col] = robust_scale(master[f'Avg_{code}'])
-        master[z_col] = master[z_raw_col] * master['Shrinkage_Factor']
+        master[z_col] = 2.5 * np.tanh((master[z_raw_col] * master['Shrinkage_Factor']) / 2.5)
         master['Holistic_Impact_Score'] += cfg['pillars'][code]['weight'] * master[z_col]
         z_cols.append(z_col)
 
@@ -91,7 +91,7 @@ def run_master_pipeline(role: str):
         subset=['playername']
     ).sort_values('date')
 
-    dom_last = meta_erl[meta_erl['league'] != 'EM'].groupby('playername')[['teamname', 'league']].last()
+    dom_last = meta_erl[~meta_erl['league'].isin({'EM', 'EUM'})].groupby('playername')[['teamname', 'league']].last()
     any_last = meta_erl.groupby('playername')[['teamname', 'league']].last()
     meta_paired = dom_last.combine_first(any_last).rename(columns={'teamname': 'Team', 'league': 'League'})
 

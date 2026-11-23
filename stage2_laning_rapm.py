@@ -29,7 +29,7 @@ def run_laning_rapm(role: str):
         raise FileNotFoundError(f"Missing {lopo_path}. Run stage3_setup_difficulty.py --role {role} first.")
 
     cols = [
-        'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
+        'gameid', 'league', 'split', 'side', 'position', 'playername', 'teamname', 'champion',
         'golddiffat15', 'xpdiffat15', 'csdiffat15', 'killsat15', 'assistsat15'
     ]
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
@@ -80,11 +80,11 @@ def run_laning_rapm(role: str):
         role_df['lane_comp'] = (role_df['z_golddiffat15'] + role_df['z_xpdiffat15'] + role_df['z_csdiffat15']) / 3.0
 
     blue_rows = role_df[role_df['side_norm'] == 'blue'].rename(
-        columns={'playername': 'blue_player', 'champion': 'blue_champ', 'ka15': 'blue_ka15'}
+        columns={'playername': 'blue_player', 'teamname': 'blue_team', 'champion': 'blue_champ', 'ka15': 'blue_ka15'}
     )
-    red_keep = ['gameid', 'playername', 'champion'] + (['ka15'] if pos == 'sup' else [])
+    red_keep = ['gameid', 'playername', 'teamname', 'champion'] + (['ka15'] if pos == 'sup' else [])
     red_rows = role_df[role_df['side_norm'] == 'red'][red_keep].rename(
-        columns={'playername': 'red_player', 'champion': 'red_champ', 'ka15': 'red_ka15'}
+        columns={'playername': 'red_player', 'teamname': 'red_team', 'champion': 'red_champ', 'ka15': 'red_ka15'}
     )
 
     games = (
@@ -103,7 +103,9 @@ def run_laning_rapm(role: str):
         y_raw = 0.75 * games['gx15_norm'].values + 0.25 * z_ka15_diff.values
         games['lane_comp'] = y_raw / y_raw.std()
 
-    league_w, split_rel, eff_w = compute_weight_components(games, weights)
+    lw_blue, split_rel, eff_w_blue = compute_weight_components(games, weights, team_col='blue_team')
+    lw_red, _, eff_w_red = compute_weight_components(games, weights, team_col='red_team')
+    eff_w = 0.5 * (eff_w_blue + eff_w_red)
     games['effective_weight'] = eff_w
 
     players = sorted(set(games['blue_player']) | set(games['red_player']))
@@ -160,21 +162,21 @@ def run_laning_rapm(role: str):
     raw_blue = y - context_blue + red_b
     raw_red = -y + context_blue + blue_b
 
-    weighted_blue = apply_asymmetric_weight(raw_blue, league_w.values, split_rel.values)
-    weighted_red = apply_asymmetric_weight(raw_red, league_w.values, split_rel.values)
+    weighted_blue = apply_asymmetric_weight(raw_blue, lw_blue.values, split_rel.values)
+    weighted_red = apply_asymmetric_weight(raw_red, lw_red.values, split_rel.values)
 
     blue_out = pd.DataFrame({
         'gameid': games['gameid'], 'league': games['league'], 'split': games['split'],
         'side': 'Blue', 'playername': games['blue_player'], 'champion': games['blue_champ'],
         'opp_player': games['red_player'], 'opp_champ': games['red_champ'],
-        'effective_weight': w, 'raw_laning_adj': raw_blue,
+        'effective_weight': eff_w_blue.values, 'raw_laning_adj': raw_blue,
         'weighted_laning_score': weighted_blue, 'rapm_coef': blue_b,
     })
     red_out = pd.DataFrame({
         'gameid': games['gameid'], 'league': games['league'], 'split': games['split'],
         'side': 'Red', 'playername': games['red_player'], 'champion': games['red_champ'],
         'opp_player': games['blue_player'], 'opp_champ': games['blue_champ'],
-        'effective_weight': w, 'raw_laning_adj': raw_red,
+        'effective_weight': eff_w_red.values, 'raw_laning_adj': raw_red,
         'weighted_laning_score': weighted_red, 'rapm_coef': red_b,
     })
 

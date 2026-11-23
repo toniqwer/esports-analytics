@@ -1,49 +1,86 @@
+import argparse
+import os
 import pandas as pd
 
-# 1. Load the dataset
-csv_file = '2026_LoL_esports_match_data_from_OraclesElixir.csv'
-print("Calculating dynamic Strength of Competition weights based on EMEA Masters results...")
-df = pd.read_csv(csv_file, low_memory=False)
+C_EM = 10.0
+PRIOR_WR = 0.50
 
-# 2. Isolate Team-Level Rows
-teams_all = df[df['position'] == 'team'].copy()
 
-# 3. Map Every Team to their "Home" League
-# We find all games NOT played in EM, and find the most common league for each team
-domestic_games = teams_all[teams_all['league'] != 'EM'].copy()
-team_league_map = domestic_games.groupby('teamname')['league'].agg(
-    lambda x: x.mode()[0] if not x.empty else 'Unknown'
-).reset_index()
-team_league_map = team_league_map.rename(columns={'league': 'domestic_league'})
+def build_loto_league_weights(data_file: str, out_file: str):
+    df = pd.read_csv(data_file, usecols=['gameid', 'league', 'position', 'teamname', 'result'], low_memory=False)
+    teams_all = df[df['position'] == 'team'].dropna(subset=['league', 'teamname', 'result']).copy()
 
-# 4. Filter to ONLY EMEA Masters (EM) Games
-em_games = teams_all[teams_all['league'] == 'EM'].copy()
-em_games = pd.merge(em_games, team_league_map, on='teamname', how='inner')
+    em_code = 'EUM' if (teams_all['league'] == 'EUM').any() else 'EM'
+    domestic_games = teams_all[teams_all['league'] != em_code]
+    team_league_map = (
+        domestic_games.groupby('teamname')['league']
+        .agg(lambda x: x.mode().iloc[0] if not x.empty else 'Unknown')
+        .reset_index()
+        .rename(columns={'league': 'domestic_league'})
+    )
 
-# 5. Calculate the Win Rate of Each Domestic League at EM
-league_strength = em_games.groupby('domestic_league').agg(
-    EM_Games_Played=('gameid', 'count'),
-    EM_Wins=('result', 'sum')
-).reset_index()
+    em_games = teams_all[teams_all['league'] == em_code].merge(team_league_map, on='teamname', how='inner')
 
-league_strength['EM_Win_Rate'] = league_strength['EM_Wins'] / league_strength['EM_Games_Played']
+    lg_tot = em_games.groupby('domestic_league').agg(
+        lg_games=('gameid', 'count'),
+        lg_wins=('result', 'sum'),
+    ).reset_index()
 
-# 6. Normalize into a High-Impact Multiplier
-global_avg_wr = league_strength['EM_Win_Rate'].mean()
+    tm_tot = em_games.groupby(['domestic_league', 'teamname']).agg(
+        tm_games=('gameid', 'count'),
+        tm_wins=('result', 'sum'),
+    ).reset_index()
 
-# We drop the floor to 0.40 and double the variance multiplier to 0.60.
-# A mathematically average league will still score 1.0. 
-# Elite leagues (LFL) will soar to ~1.4+, while bottom leagues will plunge to ~0.6.
-league_strength['Dynamic_Weight'] = 0.40 + ((league_strength['EM_Win_Rate'] / global_avg_wr) * 0.60)
+    def wr_to_weight(wins: float, games: float) -> float:
+        shrunk_wr = (wins + C_EM * PRIOR_WR) / (games + C_EM)
+        return 0.25 + 1.50 * shrunk_wr  # Exact 1.000 at 50% EM WR
 
-# Hardcode EM itself to the highest multiplier since it is the premier tournament
-em_row = pd.DataFrame([{'domestic_league': 'EM', 'EM_Games_Played': 0, 'EM_Wins': 0, 'EM_Win_Rate': 1.0, 'Dynamic_Weight': 1.6}])
-league_strength = pd.concat([league_strength, em_row], ignore_index=True)
+    rows = []
+    for _, r in lg_tot.iterrows():
+        rows.append({
+            'domestic_league': r['domestic_league'],
+            'teamname': '__DEFAULT__',
+            'EM_Games': int(r['lg_games']),
+            'EM_Wins': int(r['lg_wins']),
+            'Dynamic_Weight': round(wr_to_weight(r['lg_wins'], r['lg_games']), 4),
+        })
 
-# Export the dynamic weights to be ingested by your other models
-league_strength[['domestic_league', 'Dynamic_Weight']].to_csv('dynamic_league_weights.csv', index=False)
+    tm_merged = tm_tot.merge(lg_tot, on='domestic_league', how='left')
+    for _, r in tm_merged.iterrows():
+        clean_g = max(float(r['lg_games'] - r['tm_games']), 0.0)
+        clean_w = max(float(r['lg_wins'] - r['tm_wins']), 0.0)
+        rows.append({
+            'domestic_league': r['domestic_league'],
+            'teamname': r['teamname'],
+            'EM_Games': int(clean_g),
+            'EM_Wins': int(clean_w),
+            'Dynamic_Weight': round(wr_to_weight(clean_w, clean_g), 4),
+        })
 
-print("\n--- Calculated League Strength Multipliers ---")
-league_strength = league_strength.sort_values(by='Dynamic_Weight', ascending=False)
-for i, row in league_strength.iterrows():
-    print(f"{row['domestic_league']:<5} | Win Rate at EM: {row['EM_Win_Rate']*100:>5.1f}% | Multiplier: {row['Dynamic_Weight']:.3f}")
+    rows.append({
+        'domestic_league': em_code,
+        'teamname': '__DEFAULT__',
+        'EM_Games': 0,
+        'EM_Wins': 0,
+        'Dynamic_Weight': 1.6000,
+    })
+
+    out_dir = os.path.dirname(out_file)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    out_df = pd.DataFrame(rows)
+    out_df.to_csv(out_file, index=False)
+
+    defaults = out_df[out_df['teamname'] == '__DEFAULT__'].sort_values('Dynamic_Weight', ascending=False)
+    print(f"[SUCCESS] Saved Bayesian LOTO League Weights ({em_code}) -> {out_file}")
+    for _, r in defaults.iterrows():
+        wr = (r['EM_Wins'] / r['EM_Games'] * 100.0) if r['EM_Games'] > 0 else 100.0
+        print(f"  {r['domestic_league']:<6} | EM Games: {r['EM_Games']:>3d} | Raw WR: {wr:>5.1f}% | Base Weight: {r['Dynamic_Weight']:.3f}")
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data-file', type=str, default='2026_LoL_esports_match_data_from_OraclesElixir.csv')
+    parser.add_argument('--out-file', type=str, default='dynamic_league_weights.csv')
+    args = parser.parse_args()
+    build_loto_league_weights(args.data_file, args.out_file)

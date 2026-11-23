@@ -45,7 +45,7 @@ def run_macro_impact(role: str):
         raise NotImplementedError(f"Macro/Playmaking impact supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
-        'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
+        'gameid', 'league', 'split', 'side', 'position', 'playername', 'teamname', 'champion',
         'gamelength', 'kills', 'assists', 'cspm', 'golddiffat15', 'damagetotowers',
         'monsterkills', 'visionscore',
         'towers', 'turretplates', 'void_grubs', 'heralds', 'dragons', 'barons', 'inhibitors'
@@ -53,8 +53,10 @@ def run_macro_impact(role: str):
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
     raw['side_norm'] = raw['side'].str.lower()
 
-    team_cols = ['towers', 'turretplates', 'void_grubs', 'heralds', 'dragons', 'barons', 'inhibitors']
-    teams = raw[raw['position'] == 'team'].dropna(subset=['gameid', 'side_norm', 'gamelength'] + team_cols).copy()
+    req_team_cols = ['towers', 'turretplates', 'heralds', 'dragons', 'barons', 'inhibitors']
+    teams = raw[raw['position'] == 'team'].copy()
+    teams['void_grubs'] = teams['void_grubs'].fillna(0.0)
+    teams = teams.dropna(subset=['gameid', 'side_norm', 'gamelength'] + req_team_cols).copy()
     teams['game_min'] = teams['gamelength'] / 60.0
     teams['obj_score'] = (
         1.00 * teams['towers']

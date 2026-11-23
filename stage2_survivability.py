@@ -34,10 +34,10 @@ def run_survivability(role: str):
         raise NotImplementedError(f"Survivability supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
-        'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
+        'gameid', 'league', 'split', 'side', 'position', 'playername', 'teamname', 'champion',
         'gamelength', 'deaths', 'deathsat15'
     ]
-    req_cols = [c for c in cols if c != 'split']
+    req_cols = [c for c in cols if c not in {'split', 'teamname'}]
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
     players = raw[raw['position'].isin(['top', 'jng', 'mid', 'bot', 'sup'])].dropna(subset=req_cols).copy()
     players['side_norm'] = players['side'].str.lower()

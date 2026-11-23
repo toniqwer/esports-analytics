@@ -2,8 +2,9 @@ import os
 import numpy as np
 import pandas as pd
 
-DATA_FILE = '2026_LoL_esports_match_data_from_OraclesElixir.csv'
-LEAGUE_WEIGHTS_FILE = 'dynamic_league_weights.csv'
+DATA_FILE = os.environ.get('PIPELINE_DATA_FILE', '2026_LoL_esports_match_data_from_OraclesElixir.csv')
+LEAGUE_WEIGHTS_FILE = os.environ.get('PIPELINE_WEIGHTS_FILE', 'dynamic_league_weights.csv')
+OUTPUT_ROOT = os.environ.get('PIPELINE_OUTPUT_ROOT', 'outputs')
 
 ROLE_CONFIGS = {
     'top': {
@@ -82,45 +83,70 @@ def get_role_config(role: str) -> dict:
 
 
 def get_role_output_dir(role: str) -> str:
-    out_dir = os.path.join('outputs', role.lower())
+    out_dir = os.path.join(OUTPUT_ROOT, role.lower())
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(os.path.join(out_dir, 'scouting_cards'), exist_ok=True)
     return out_dir
 
 
 def load_league_weights():
-    """Returns (weights_dict, erl_leagues_set) from dynamic_league_weights.csv."""
+    """Returns (weights_dict, target_leagues_set). Supports LOTO (league, teamname) keys + target overrides."""
+    target_override = os.environ.get('PIPELINE_TARGET_LEAGUES', '').strip()
+    if target_override:
+        leagues = [lg.strip() for lg in target_override.split(',') if lg.strip()]
+        return {lg: 1.0 for lg in leagues}, set(leagues)
+
     lw = pd.read_csv(LEAGUE_WEIGHTS_FILE)
     league_col = 'domestic_league' if 'domestic_league' in lw.columns else (
         'league' if 'league' in lw.columns else lw.columns[0]
     )
     weight_col = 'Dynamic_Weight' if 'Dynamic_Weight' in lw.columns else (
-        'league_weight' if 'league_weight' in lw.columns else lw.columns[1]
+        'league_weight' if 'league_weight' in lw.columns else lw.columns[-1]
     )
 
-    weights = dict(zip(lw[league_col].astype(str), lw[weight_col].astype(float)))
-    if 'EM' not in weights:
-        weights['EM'] = max(weights.values()) if weights else 1.0
+    weights = {}
+    if 'teamname' in lw.columns:
+        for lg, tm, w in zip(lw[league_col].astype(str), lw['teamname'].astype(str), lw[weight_col].astype(float)):
+            if tm == '__DEFAULT__':
+                weights[lg] = w
+            else:
+                weights[(lg, tm)] = w
+    else:
+        weights = dict(zip(lw[league_col].astype(str), lw[weight_col].astype(float)))
 
-    erl_leagues = set(weights.keys()) | {'EM'}
+    erl_leagues = {k for k in weights if isinstance(k, str)}
+    if not ({'EM', 'EUM'} & erl_leagues):
+        weights['EM'] = max(weights.values()) if weights else 1.0
+        erl_leagues.add('EM')
+
     return weights, erl_leagues
 
 
-def compute_weight_components(df: pd.DataFrame, weights: dict):
-    """Returns (league_weight, split_relevance, effective_weight) Series."""
-    league_w = df['league'].map(weights).fillna(min(weights.values())).astype(float)
+def compute_weight_components(df: pd.DataFrame, weights: dict, team_col: str = 'teamname'):
+    """Returns (league_weight, split_relevance, effective_weight) using LOTO (league, team) weights when available."""
+    base_vals = [v for k, v in weights.items() if isinstance(k, str)]
+    min_w = min(base_vals) if base_vals else 1.0
+
+    if team_col in df.columns:
+        lg_vals = df['league'].astype(str).tolist()
+        tm_vals = df[team_col].fillna('').astype(str).tolist()
+        lw_list = [weights.get((lg, tm), weights.get(lg, min_w)) for lg, tm in zip(lg_vals, tm_vals)]
+        league_w = pd.Series(lw_list, index=df.index, dtype=float)
+    else:
+        league_w = df['league'].astype(str).map(lambda lg: weights.get(lg, min_w)).astype(float)
+
     split_rel = pd.Series(1.0, index=df.index, dtype=float)
     if 'split' in df.columns:
         split_str = df['split'].fillna('').astype(str).str.lower()
         is_promo = split_str.str.contains(r'promo|qual|releg|play-in|playin', regex=True)
         split_rel = split_rel.where(~is_promo, 0.50)
+
     effective_w = league_w * split_rel
     return league_w, split_rel, effective_w
 
 
-def compute_effective_weights(df: pd.DataFrame, weights: dict) -> pd.Series:
-    """Backward-compatible wrapper returning regression sample weights."""
-    _, _, effective_w = compute_weight_components(df, weights)
+def compute_effective_weights(df: pd.DataFrame, weights: dict, team_col: str = 'teamname') -> pd.Series:
+    _, _, effective_w = compute_weight_components(df, weights, team_col=team_col)
     return effective_w
 
 

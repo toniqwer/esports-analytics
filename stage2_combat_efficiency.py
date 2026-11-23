@@ -34,12 +34,12 @@ def run_combat_efficiency(role: str):
         raise NotImplementedError(f"Combat/Vision efficiency supports top, mid, jng, bot, sup (got '{pos}').")
 
     cols = [
-        'gameid', 'league', 'split', 'side', 'position', 'playername', 'champion',
+        'gameid', 'league', 'split', 'side', 'position', 'playername', 'teamname', 'champion',
         'gamelength', 'result', 'golddiffat15', 'dpm', 'earned gpm', 'earnedgoldshare',
         'damagemitigatedperminute', 'damagetakenperminute', 'visionscore'
     ]
     raw = pd.read_csv(DATA_FILE, usecols=cols, low_memory=False)
-    req_cols = [c for c in cols if c not in {'split', 'visionscore'}] + (['visionscore'] if pos == 'sup' else [])
+    req_cols = [c for c in cols if c not in {'split', 'teamname', 'visionscore'}] + (['visionscore'] if pos == 'sup' else [])
     players_all = raw[raw['position'].isin(['top', 'jng', 'mid', 'bot', 'sup'])].dropna(subset=req_cols).copy()
     players_all['side_norm'] = players_all['side'].str.lower()
     players_all['game_min'] = players_all['gamelength'] / 60.0
