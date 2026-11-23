@@ -26,7 +26,7 @@ def run_for_role(role: str):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--roles', nargs='+', default=['top', 'mid'], help='Roles to execute (e.g., top mid)')
+    parser.add_argument('--roles', nargs='+', default=['top', 'jng', 'mid', 'bot', 'sup'], help='Roles to execute (default: all 5 roles)')
     args = parser.parse_args()
     for r in args.roles:
         run_for_role(r)

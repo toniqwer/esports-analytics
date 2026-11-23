@@ -1,15 +1,13 @@
+# Python & virtual environment
 .venv/
-*.csv
-*.png
-
-
 __pycache__/
-
-__pycache__/
-
-outputs/
-workspace_audit.txt
-
-# Large raw match datasets & local Python environment
-*_OraclesElixir.csv
 *.pyc
+
+# Raw Oracle's Elixir datasets
+*_OraclesElixir.csv
+
+# Generated pipeline & backtest outputs (reproducible via scripts)
+outputs/
+outputs_multiyear/
+dynamic_league_weights*.csv
+workspace_audit.txt
