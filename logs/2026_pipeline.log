@@ -1,0 +1,580 @@
+[SUCCESS] Top Lane Global Pro LOPO/LTPO built from 9,758 global pro games.
+          Eligible ERL players (>=10g): 179 | Saved to outputs/top/
+[SUCCESS] Top Lane Early RAPM fitted on 3,658 ERL games (294 players).
+          Best alpha=5.62 | Blue intercept=+0.050 | LTPO Beta=+0.492 | Weighted R^2=0.399
+[SUCCESS] Top Lane Combat Value (EFF) fitted on 7,316 ERL player-games.
+          DPM (vs GoldShare) R^2=0.263 | Mit-to-Taken (vs eGPM) R^2=0.782
+          [EMPIRICAL] Joint Win Betas -> DPM: +0.693 | Mit-Ratio: +0.243 (74.0% / 26.0%)
+          [ARCHETYPE] Tank Q4 mean EFF=+0.029 | Carry Q4 mean EFF=-0.003
+[SUCCESS] Top Lane Macro/Playmaking fitted on 7,316 ERL player-games.
+          Team OPM R^2=0.656 | Side-Lane Siege R^2=0.486 | Exec Weight std=0.149
+[SUCCESS] Top Lane Survivability (SUR) fitted on 7,316 ERL player-games.
+          Post-15m/Full Deaths R^2=0.416 | Early 0-15m Discipline R^2=0.066
+[SUCCESS] Top Lane Champion Pool built for 179 players (Teammate R^2=0.053 | log(Games) R^2=0.581).
+[SUCCESS] Top Lane Master Evaluation compiled for 179 eligible players (7,316 unified player-games) -> outputs/top/master_evaluation.csv
+
+--- Top 15 ERL Top Laners (Master Z-Scores) ---
+ Rank  playername                        Team League  games  Holistic_Impact_Score  Z_LAN_Smoothed  Z_EFF_Smoothed  Z_MAC_Smoothed  Z_SUR_Smoothed  Z_Setup_Difficulty
+    1       Kryze                      Solary    LFL    108                   1.62            1.94            1.16            1.92            1.46               -0.32
+    2     Carlsen                     Galions    LFL    122                   1.47            1.73            1.39            1.44            1.31               -0.68
+    3        Adam                  ZYB Esport    LFL     54                   1.32            1.57            1.07            1.74            0.91               -0.49
+    4  Irrelevant Berlin International Gaming    PRM    115                   1.26            1.66            1.88            1.12            0.36                0.03
+    5        Kozi                UCAM Esports    LES    103                   1.11            1.31            0.90            1.44            0.80               -0.91
+    6 NightSlayer          Movistar KOI Fénix    LES     90                   1.03            1.19            0.67            1.05            1.19               -0.10
+    7   Shelfmade                     G2 NORD    PRM    120                   0.99            1.60            0.72            1.00            0.65               -0.11
+    8         JNX           Eintracht Spandau    PRM     95                   0.98            1.11            0.39            1.40            1.02                0.31
+    9     Spooder            WLGaming Esports    HLL     82                   0.97            1.06            0.09            1.85            0.87                0.81
+   10      Ragner                     Joblife    LFL     73                   0.93            1.10            0.38            1.77            0.49                0.65
+   11     Vertigo                     Joblife    LFL     31                   0.91            1.01            0.01            1.03            1.61               -1.11
+   12         SLT                  Nightbirds     HM     72                   0.88            1.24            1.82            0.29            0.18               -1.31
+   13         kPr                    Valerion    HLL     76                   0.79            1.38            0.55            0.85            0.38               -1.43
+   14        Yeti                   Skillcamp    LFL     70                   0.78            0.98            0.19            1.21            0.72                0.11
+   15         APP                       HMBLE    LIT     68                   0.74            0.79            1.11            0.50            0.58               -1.54
+
+===========================================================
+  STAGE 4 VALIDATION SUITE — TOP LANE
+===========================================================
+
+--- TEST 1: PILLAR INDEPENDENCE (Pearson Correlation Matrix) ---
+             LAN    EFF    MAC    SUR  Composite
+LAN        1.000  0.515  0.680  0.459      0.906
+EFF        0.515  1.000  0.311 -0.076      0.591
+MAC        0.680  0.311  1.000  0.424      0.825
+SUR        0.459 -0.076  0.424  1.000      0.615
+Composite  0.906  0.591  0.825  0.615      1.000
+
+--- TEST 2: INTRA-SPLIT RELIABILITY (Odd vs Even Chronological Games) ---
+Qualifying players (>=5 games in both halves): 179
+Pillar                   |    Raw r | Spearman-Brown r_sb
+----------------------------------------------------------
+LAN (Laning)             |   +0.698 |              +0.822
+EFF (Combat Value)       |   +0.420 |              +0.592
+MAC (Macro)              |   +0.574 |              +0.729
+SUR (Survivability)      |   +0.625 |              +0.770
+Composite (Holistic)     |   +0.685 |              +0.813
+
+--- TEST 3: DRAFT CONTEXT AUDIT (Global Pro LOPO Z_Setup_Difficulty) ---
+  r(LAN         , Z_Setup_Difficulty) = -0.313
+  r(EFF         , Z_Setup_Difficulty) = -0.183
+  r(MAC         , Z_Setup_Difficulty) = -0.112
+  r(SUR         , Z_Setup_Difficulty) = -0.056
+  r(Composite   , Z_Setup_Difficulty) = -0.226
+
+--- TEST 4: COMPOSITE DISTRIBUTION (n=179) ---
+  Mean=+0.076 | Median=-0.027 | Std=0.445 | Skew=+0.89
+
+[SUCCESS] Top Lane FIFA Scouting Ratings saved -> outputs/top/Scouting_Ratings_FIFA.csv
+
+--- RATING DISTRIBUTION DIAGNOSTICS ---
+        OVR    LAN    EFF    MAC    SUR    DPT    FLX    DRF
+mean  62.01  62.01  62.01  62.01  62.01  62.00  62.00  62.01
+std    5.02   8.50   8.50   8.50   8.50   8.52   8.51   8.50
+min   54.00  40.00  40.00  40.00  40.00  40.00  40.00  40.00
+max   79.00  86.00  86.00  86.00  86.00  86.00  86.00  86.00
+Top 15 players with OVR > max(core pillars): 0
+
+--- TOP 15 ERL TOP LANERS (HYBRID FIFA RATINGS) ---
+ Rank  playername                        Team League  games  OVR  LAN  EFF  MAC  SUR  DPT  FLX  CON%  DRF       Draft_Context
+    1       Kryze                      Solary    LFL    108   79   86   75   82   81   63   68  99.1   59      Balanced Draft
+    2     Carlsen                     Galions    LFL    122   78   82   79   78   80   64   57  95.9   55 Counter-Pick Luxury
+    3        Adam                  ZYB Esport    LFL     54   76   79   74   79   75   78   65  92.6   57 Counter-Pick Luxury
+    4  Irrelevant Berlin International Gaming    PRM    115   75   81   86   75   67   61   61  95.7   64      Balanced Draft
+    5        Kozi                UCAM Esports    LES    103   74   77   73   77   72   61   59  74.8   54 Counter-Pick Luxury
+    6 NightSlayer          Movistar KOI Fénix    LES     90   73   75   71   75   78   69   63  91.1   62      Balanced Draft
+    7   Shelfmade                     G2 NORD    PRM    120   72   80   72   74   70   65   59  82.5   62      Balanced Draft
+    8         JNX           Eintracht Spandau    PRM     95   72   74   68   77   77   69   54  90.5   65      Balanced Draft
+    9     Spooder            WLGaming Esports    HLL     82   72   73   63   81   74   66   76  74.4   69    Weak-Side Burden
+   10      Ragner                     Joblife    LFL     73   72   74   67   80   68   77   60  95.9   68    Weak-Side Burden
+   11     Vertigo                     Joblife    LFL     31   71   72   62   74   86   68   72  96.8   52 Counter-Pick Luxury
+   12         SLT                  Nightbirds     HM     72   71   77   82   66   65   81   63  80.6   51 Counter-Pick Luxury
+   13         kPr                    Valerion    HLL     76   70   78   69   73   67   55   69  86.8   49 Counter-Pick Luxury
+   14        Yeti                   Skillcamp    LFL     70   70   72   64   76   71   49   62  77.1   64      Balanced Draft
+   15         APP                       HMBLE    LIT     68   70   70   75   69   70   59   59  77.9   49 Counter-Pick Luxury
+
+[TOP 15 DRAFT CONTEXT] Counter-Pick Luxury: 7/15 | Balanced: 6/15 | Weak-Side Burden: 2/15
+[SUCCESS] Rendered 15 landscape Bar+Radar scouting cards -> outputs/top/scouting_cards/
+[SUCCESS] Jungle Global Pro LOPO/LTPO built from 9,758 global pro games.
+          Eligible ERL players (>=10g): 174 | Saved to outputs/jng/
+[SUCCESS] Jungle Early RAPM fitted on 3,658 ERL games (316 players).
+          Best alpha=13.34 | Blue intercept=+0.040 | LTPO Beta=+0.272 | Laners GD@15 Beta=+0.453 | Weighted R^2=0.519
+[SUCCESS] Jungle Combat Value (EFF) fitted on 7,316 ERL player-games.
+          DPM (vs GoldShare) R^2=0.343 | Mit-to-Taken (vs eGPM) R^2=0.656
+          [EMPIRICAL] Joint Win Betas -> DPM: +0.880 | Mit-Ratio: +0.227 (79.5% / 20.5%)
+          [ARCHETYPE] Tank Q4 mean EFF=-0.005 | Carry Q4 mean EFF=-0.107
+[SUCCESS] Jungle Macro/Playmaking fitted on 7,316 ERL player-games.
+          Neutral OPM R^2=0.534 | Vision VSPM R^2=0.172 | Exec Weight std=0.128
+[SUCCESS] Jungle Survivability (SUR) fitted on 7,316 ERL player-games.
+          Post-15m/Full Deaths R^2=0.499 | Early 0-15m Discipline R^2=0.177
+[SUCCESS] Jungle Champion Pool built for 174 players (Teammate R^2=0.058 | log(Games) R^2=0.411).
+[SUCCESS] Jungle Master Evaluation compiled for 174 eligible players (7,316 unified player-games) -> outputs/jng/master_evaluation.csv
+
+--- Top 15 ERL Junglers (Master Z-Scores) ---
+ Rank playername                        Team League  games  Holistic_Impact_Score  Z_TMP_Smoothed  Z_EFF_Smoothed  Z_OBJ_Smoothed  Z_SUR_Smoothed  Z_Setup_Difficulty
+    1     Zicssi                      Solary    LFL    108                   1.43            1.58            0.98            1.79            1.38                0.55
+    2    Thayger                     Galions    LFL    122                   1.38            1.62            0.78            1.57            1.54               -0.68
+    3    Markoon                     G2 NORD    PRM    120                   1.24            1.13            1.09            0.93            1.82                0.01
+    4     Daglas       Team Heretics Academy    LES     27                   1.08            1.41            0.19            1.49            1.23               -0.56
+    5     Yukino           Karmine Corp Blue    LFL     82                   1.06            1.69            0.30            1.58            0.68                0.22
+    6     Stefan                 TLN Pirates    LFL     80                   0.95            0.59            0.71            1.69            0.83                0.15
+    7  NattyNatt                French Flair    LFL     40                   0.83            1.27            0.74            1.57           -0.24               -0.01
+    8     SPOOKY                   Skillcamp    LFL     70                   0.83            1.22            0.14            1.53            0.43               -0.08
+    9        XnS          Movistar KOI Fénix    LES     86                   0.83            1.00            0.44            1.01            0.86               -1.39
+   10     Bonnie                 S2G Esports    TCL     29                   0.79            1.29           -0.15            0.86            1.15                0.35
+   11        113 Berlin International Gaming    PRM     92                   0.74            1.17            0.50            1.28            0.03               -1.00
+   12  Techoteco                 CITA Kaizen     HM     26                   0.74            0.99            1.13            0.24            0.59                1.59
+   13      Koldo               Barça eSports    LES     86                   0.71            0.71            0.57            0.95            0.60                0.01
+   14      Lurox       Team Heretics Academy    LES     75                   0.69            0.39            0.31            1.14            0.91                0.84
+   15   bluerzor                UCAM Esports    LES    103                   0.67            0.76           -0.01            1.14            0.79                0.31
+
+===========================================================
+  STAGE 4 VALIDATION SUITE — JUNGLE
+===========================================================
+
+--- TEST 1: PILLAR INDEPENDENCE (Pearson Correlation Matrix) ---
+             TMP    EFF    OBJ    SUR  Composite
+TMP        1.000  0.419  0.603  0.461      0.858
+EFF        0.419  1.000  0.277  0.097      0.618
+OBJ        0.603  0.277  1.000  0.343      0.772
+SUR        0.461  0.097  0.343  1.000      0.649
+Composite  0.858  0.618  0.772  0.649      1.000
+
+--- TEST 2: INTRA-SPLIT RELIABILITY (Odd vs Even Chronological Games) ---
+Qualifying players (>=5 games in both halves): 174
+Pillar                   |    Raw r | Spearman-Brown r_sb
+----------------------------------------------------------
+TMP (Early Tempo)        |   +0.634 |              +0.776
+EFF (Combat Value)       |   +0.551 |              +0.710
+OBJ (Objectives)         |   +0.612 |              +0.760
+SUR (Survivability)      |   +0.547 |              +0.707
+Composite (Holistic)     |   +0.738 |              +0.849
+
+--- TEST 3: DRAFT CONTEXT AUDIT (Global Pro LOPO Z_Setup_Difficulty) ---
+  r(TMP         , Z_Setup_Difficulty) = -0.076
+  r(EFF         , Z_Setup_Difficulty) = +0.079
+  r(OBJ         , Z_Setup_Difficulty) = -0.033
+  r(SUR         , Z_Setup_Difficulty) = -0.060
+  r(Composite   , Z_Setup_Difficulty) = -0.031
+
+--- TEST 4: COMPOSITE DISTRIBUTION (n=174) ---
+  Mean=+0.026 | Median=-0.005 | Std=0.432 | Skew=+0.75
+
+[SUCCESS] Jungle FIFA Scouting Ratings saved -> outputs/jng/Scouting_Ratings_FIFA.csv
+
+--- RATING DISTRIBUTION DIAGNOSTICS ---
+        OVR    TMP    EFF    OBJ    SUR    DPT    FLX    DRF
+mean  61.95  62.01  62.01  62.01  62.01  62.01  62.01  62.01
+std    4.98   8.49   8.49   8.49   8.49   8.49   8.48   8.49
+min   53.00  40.00  40.00  40.00  40.00  40.00  40.00  40.00
+max   78.00  85.00  85.00  85.00  85.00  85.00  85.00  85.00
+Top 15 players with OVR > max(core pillars): 0
+
+--- TOP 15 ERL JUNGLERS (HYBRID FIFA RATINGS) ---
+ Rank playername                        Team League  games  OVR  TMP  EFF  OBJ  SUR  DPT  FLX  CON%  DRF       Draft_Context
+    1     Zicssi                      Solary    LFL    108   78   81   77   85   79   68   64  93.5   69    Weak-Side Burden
+    2    Thayger                     Galions    LFL    122   78   82   74   79   81   69   59  85.2   55 Counter-Pick Luxury
+    3    Markoon                     G2 NORD    PRM    120   76   76   77   72   85   77   63  79.2   62      Balanced Draft
+    4     Daglas       Team Heretics Academy    LES     27   74   79   65   77   79   67   65  88.9   56 Counter-Pick Luxury
+    5     Yukino           Karmine Corp Blue    LFL     82   74   85   67   81   72   57   66  87.8   64      Balanced Draft
+    6     Stefan                 TLN Pirates    LFL     80   73   71   73   82   74   77   79  82.5   63      Balanced Draft
+    7  NattyNatt                French Flair    LFL     40   71   77   73   79   58   65   68  85.0   61      Balanced Draft
+    8     SPOOKY                   Skillcamp    LFL     70   71   77   64   78   68   62   68  97.1   61      Balanced Draft
+    9        XnS          Movistar KOI Fénix    LES     86   71   75   69   73   74   85   74  80.2   51 Counter-Pick Luxury
+   10     Bonnie                 S2G Esports    TCL     29   71   78   60   72   78   57   53  89.7   66      Balanced Draft
+   11        113 Berlin International Gaming    PRM     92   70   76   69   76   62   78   58  91.3   53 Counter-Pick Luxury
+   12  Techoteco                 CITA Kaizen     HM     26   70   75   78   66   70   71   60  84.6   75    Weak-Side Burden
+   13      Koldo               Barça eSports    LES     86   70   72   70   72   71   58   58  82.6   62      Balanced Draft
+   14      Lurox       Team Heretics Academy    LES     75   70   68   68   74   74   60   63  77.3   70    Weak-Side Burden
+   15   bluerzor                UCAM Esports    LES    103   69   72   62   75   73   47   61  83.5   65      Balanced Draft
+
+[TOP 15 DRAFT CONTEXT] Counter-Pick Luxury: 4/15 | Balanced: 8/15 | Weak-Side Burden: 3/15
+[SUCCESS] Rendered 15 landscape Bar+Radar scouting cards -> outputs/jng/scouting_cards/
+[SUCCESS] Mid Lane Global Pro LOPO/LTPO built from 9,758 global pro games.
+          Eligible ERL players (>=10g): 176 | Saved to outputs/mid/
+[SUCCESS] Mid Lane Early RAPM fitted on 3,658 ERL games (289 players).
+          Best alpha=3.16 | Blue intercept=+0.009 | LTPO Beta=+0.259 | Weighted R^2=0.446
+[SUCCESS] Mid Lane Combat Value (EFF) fitted on 7,316 ERL player-games.
+          DPM (vs GoldShare) R^2=0.205 | Mit-to-Taken (vs eGPM) R^2=nan
+[SUCCESS] Mid Lane Macro/Playmaking fitted on 7,316 ERL player-games.
+          Team OPM R^2=0.655 | Secondary R^2=nan | Exec Weight std=0.134
+[SUCCESS] Mid Lane Survivability (SUR) fitted on 7,316 ERL player-games.
+          Post-15m/Full Deaths R^2=0.350 | Early 0-15m Discipline R^2=nan
+[SUCCESS] Mid Lane Champion Pool built for 176 players (Teammate R^2=0.088 | log(Games) R^2=0.527).
+[SUCCESS] Mid Lane Master Evaluation compiled for 176 eligible players (7,316 unified player-games) -> outputs/mid/master_evaluation.csv
+
+--- Top 15 ERL Mid Laners (Master Z-Scores) ---
+ Rank  playername                        Team League  games  Holistic_Impact_Score  Z_LAN_Smoothed  Z_EFF_Smoothed  Z_MAC_Smoothed  Z_SUR_Smoothed  Z_Setup_Difficulty
+    1     Kamiloo           Karmine Corp Blue    LFL     82                   1.32            1.43            1.44            1.28            1.12               -0.84
+    2       SAKEN                  ZYB Esport    LFL     52                   1.30            1.31            1.08            1.60            1.22                0.50
+    3 PowerOfEvil           Eintracht Spandau    PRM     95                   1.15            0.91            0.63            1.46            1.58                0.21
+    4        OMON                     Galions    LFL    122                   1.11            1.40            1.55            1.43            0.08               -0.68
+    5       ESCIK                UCAM Esports    LES    103                   1.09            0.88            1.17            1.26            1.06                0.44
+    6        Jool                      Solary    LFL    108                   1.07            1.36            0.71            1.78            0.42                0.49
+    7   Fresskowy          Movistar KOI Fénix    LES     90                   1.06            1.18            0.57            1.01            1.50                0.31
+    8      Mercy9       Team Heretics Academy    LES     92                   1.02            1.58            0.88            1.37            0.26               -0.49
+    9      Reeker Berlin International Gaming    PRM    115                   0.99            1.08            1.22            1.25            0.42               -0.48
+   10       Toffe                 TLN Pirates    LFL     80                   0.96            1.34            0.13            1.92            0.45               -0.48
+   11    Nafkelah                   Skillcamp    LFL     70                   0.91            0.97            0.63            1.41            0.61                1.03
+   12        Sayn                     Verdant    NLC     86                   0.90            1.17            1.36            0.31            0.76                0.10
+   13      Toasty                     G2 NORD    PRM    120                   0.88            0.85            0.81            0.96            0.88                0.25
+   14       SlowQ                Misa Esports    TCL     37                   0.84            1.28            0.65            1.39            0.06               -0.56
+   15        Nan0           Ruddy Corporation    NLC     56                   0.80            1.02            0.56            0.91            0.69               -0.75
+
+===========================================================
+  STAGE 4 VALIDATION SUITE — MID LANE
+===========================================================
+
+--- TEST 1: PILLAR INDEPENDENCE (Pearson Correlation Matrix) ---
+             LAN    EFF    MAC    SUR  Composite
+LAN        1.000  0.536  0.681  0.490      0.898
+EFF        0.536  1.000  0.296  0.056      0.609
+MAC        0.681  0.296  1.000  0.399      0.801
+SUR        0.490  0.056  0.399  1.000      0.676
+Composite  0.898  0.609  0.801  0.676      1.000
+
+--- TEST 2: INTRA-SPLIT RELIABILITY (Odd vs Even Chronological Games) ---
+Qualifying players (>=5 games in both halves): 176
+Pillar                   |    Raw r | Spearman-Brown r_sb
+----------------------------------------------------------
+LAN (Laning)             |   +0.842 |              +0.914
+EFF (Efficiency)         |   +0.643 |              +0.783
+MAC (Macro)              |   +0.581 |              +0.735
+SUR (Survivability)      |   +0.662 |              +0.797
+Composite (Holistic)     |   +0.816 |              +0.899
+
+--- TEST 3: DRAFT CONTEXT AUDIT (Global Pro LOPO Z_Setup_Difficulty) ---
+  r(LAN         , Z_Setup_Difficulty) = -0.151
+  r(EFF         , Z_Setup_Difficulty) = -0.096
+  r(MAC         , Z_Setup_Difficulty) = -0.067
+  r(SUR         , Z_Setup_Difficulty) = -0.033
+  r(Composite   , Z_Setup_Difficulty) = -0.113
+
+--- TEST 4: COMPOSITE DISTRIBUTION (n=176) ---
+  Mean=+0.051 | Median=-0.057 | Std=0.455 | Skew=+0.69
+
+[SUCCESS] Mid Lane FIFA Scouting Ratings saved -> outputs/mid/Scouting_Ratings_FIFA.csv
+
+--- RATING DISTRIBUTION DIAGNOSTICS ---
+        OVR    LAN    EFF    MAC    SUR    DPT    FLX    DRF
+mean  61.99  62.01  62.01  62.01  62.01  62.02  62.03  62.01
+std    5.00   8.47   8.47   8.47   8.47   8.47   8.47   8.47
+min   52.00  40.00  40.00  40.00  40.00  40.00  40.00  40.00
+max   76.00  86.00  86.00  86.00  86.00  86.00  86.00  86.00
+Top 15 players with OVR > max(core pillars): 0
+
+--- TOP 15 ERL MID LANERS (HYBRID FIFA RATINGS) ---
+ Rank  playername                        Team League  games  OVR  LAN  EFF  MAC  SUR  DPT  FLX  CON%  DRF       Draft_Context
+    1     Kamiloo           Karmine Corp Blue    LFL     82   76   82   81   75   77   70   63  91.5   54 Counter-Pick Luxury
+    2       SAKEN                  ZYB Esport    LFL     52   76   77   75   79   79   65   58  80.8   67    Weak-Side Burden
+    3 PowerOfEvil           Eintracht Spandau    PRM     95   74   72   70   78   86   62   53  89.5   65      Balanced Draft
+    4        OMON                     Galions    LFL    122   74   81   86   77   63   73   65  84.4   56 Counter-Pick Luxury
+    5       ESCIK                UCAM Esports    LES    103   73   72   76   75   75   69   61  88.3   67    Weak-Side Burden
+    6        Jool                      Solary    LFL    108   73   79   71   81   68   66   73  96.3   67    Weak-Side Burden
+    7   Fresskowy          Movistar KOI Fénix    LES     90   73   76   69   74   82   71   68  94.4   66      Balanced Draft
+    8      Mercy9       Team Heretics Academy    LES     92   73   86   72   76   66   68   70  92.4   58      Balanced Draft
+    9      Reeker Berlin International Gaming    PRM    115   72   75   77   74   68   69   60  85.2   58      Balanced Draft
+   10       Toffe                 TLN Pirates    LFL     80   72   78   64   86   69   65   62  95.0   58      Balanced Draft
+   11    Nafkelah                   Skillcamp    LFL     70   71   73   69   77   70   54   72  95.7   71    Weak-Side Burden
+   12        Sayn                     Verdant    NLC     86   71   75   79   66   72   64   70  91.9   63      Balanced Draft
+   13      Toasty                     G2 NORD    PRM    120   71   72   71   73   74   66   60  85.0   65      Balanced Draft
+   14       SlowQ                Misa Esports    TCL     37   71   77   70   76   63   65   57  83.8   57 Counter-Pick Luxury
+   15        Nan0           Ruddy Corporation    NLC     56   70   74   68   73   71   67   49  73.2   55 Counter-Pick Luxury
+
+[TOP 15 DRAFT CONTEXT] Counter-Pick Luxury: 4/15 | Balanced: 7/15 | Weak-Side Burden: 4/15
+[SUCCESS] Rendered 15 landscape Bar+Radar scouting cards -> outputs/mid/scouting_cards/
+[SUCCESS] Bot Lane Global Pro LOPO/LTPO built from 9,758 global pro games.
+          Eligible ERL players (>=10g): 172 | Saved to outputs/bot/
+[SUCCESS] Bot Lane Early RAPM fitted on 3,658 ERL games (274 players).
+          Best alpha=2.37 | Blue intercept=-0.007 | LTPO Beta=+0.047 | Weighted R^2=0.419
+[SUCCESS] Bot Lane Combat Value (EFF) fitted on 7,316 ERL player-games.
+          DPM (vs GoldShare) R^2=0.286 | Mit-to-Taken (vs eGPM) R^2=nan
+[SUCCESS] Bot Lane Macro/Playmaking fitted on 7,316 ERL player-games.
+          Team OPM R^2=0.656 | Tower Siege R^2=0.422 | Exec Weight std=0.135
+[SUCCESS] Bot Lane Survivability (SUR) fitted on 7,316 ERL player-games.
+          Post-15m/Full Deaths R^2=0.444 | Early 0-15m Discipline R^2=0.173
+[SUCCESS] Bot Lane Champion Pool built for 172 players (Teammate R^2=0.067 | log(Games) R^2=0.509).
+[SUCCESS] Bot Lane Master Evaluation compiled for 172 eligible players (7,316 unified player-games) -> outputs/bot/master_evaluation.csv
+
+--- Top 15 ERL Bot Laners (Master Z-Scores) ---
+ Rank playername                          Team League  games  Holistic_Impact_Score  Z_LAN_Smoothed  Z_EFF_Smoothed  Z_MAC_Smoothed  Z_SUR_Smoothed  Z_Setup_Difficulty
+    1    HARPOON                       Galions    LFL    122                   1.38            1.95            1.48            1.61            0.46                0.22
+    2   Aetinoth                        Solary    LFL    107                   1.32            1.82            1.18            2.05            0.21                0.15
+    3      Looki             Karmine Corp Blue    LFL     52                   1.27            1.33            1.19            1.39            1.18                1.13
+    4        3XA                       Joblife    LFL     46                   1.11            1.36            0.60            1.57            0.90                0.09
+    5       Hype                  Misa Esports    TCL     37                   1.08            1.59            0.48            1.39            0.86               -0.35
+    6  DenVoksne Unicorns of Love Sexy Edition    PRM    105                   1.03            0.90            0.77            2.15            0.31               -0.66
+    7        Rin                       G2 NORD    PRM    120                   1.00            1.51            0.97            1.30            0.23                0.00
+    8    Axelent                   TLN Pirates    LFL     80                   0.98            1.03            0.14            1.95            0.81               -0.78
+    9    Legolas                 Barça eSports    LES     86                   0.97            1.51            0.86            1.66           -0.15               -0.08
+   10     Patrik   Berlin International Gaming    PRM     92                   0.96            0.98            0.87            1.49            0.52                0.57
+   11  Shy Carry                 Anubis Gaming     AL     90                   0.95            1.30            1.18            0.81            0.49               -0.19
+   12     Keduii                       Joblife    LFL     71                   0.94            1.47            0.44            1.50            0.36               -0.30
+   13      Hazel             ROSSMANN Centaurs    PRM     59                   0.92            1.36            0.76            0.83            0.72                0.05
+   14       Lure         Team Heretics Academy    LES     92                   0.91            1.23            0.64            1.20            0.56               -0.36
+   15       Ruep              Bushido Wildcats    TCL     60                   0.90            1.10            0.56            1.37            0.58                0.10
+
+===========================================================
+  STAGE 4 VALIDATION SUITE — BOT LANE
+===========================================================
+
+--- TEST 1: PILLAR INDEPENDENCE (Pearson Correlation Matrix) ---
+             LAN    EFF    MAC    SUR  Composite
+LAN        1.000  0.578  0.736  0.539      0.925
+EFF        0.578  1.000  0.470  0.029      0.658
+MAC        0.736  0.470  1.000  0.411      0.858
+SUR        0.539  0.029  0.411  1.000      0.644
+Composite  0.925  0.658  0.858  0.644      1.000
+
+--- TEST 2: INTRA-SPLIT RELIABILITY (Odd vs Even Chronological Games) ---
+Qualifying players (>=5 games in both halves): 172
+Pillar                   |    Raw r | Spearman-Brown r_sb
+----------------------------------------------------------
+LAN (Laning)             |   +0.889 |              +0.941
+EFF (Damage Eff.)        |   +0.700 |              +0.824
+MAC (Macro & Siege)      |   +0.542 |              +0.703
+SUR (Survivability)      |   +0.709 |              +0.830
+Composite (Holistic)     |   +0.854 |              +0.921
+
+--- TEST 3: DRAFT CONTEXT AUDIT (Global Pro LOPO Z_Setup_Difficulty) ---
+  r(LAN         , Z_Setup_Difficulty) = -0.080
+  r(EFF         , Z_Setup_Difficulty) = +0.034
+  r(MAC         , Z_Setup_Difficulty) = -0.035
+  r(SUR         , Z_Setup_Difficulty) = -0.035
+  r(Composite   , Z_Setup_Difficulty) = -0.040
+
+--- TEST 4: COMPOSITE DISTRIBUTION (n=172) ---
+  Mean=+0.076 | Median=-0.019 | Std=0.468 | Skew=+0.75
+
+[SUCCESS] Bot Lane FIFA Scouting Ratings saved -> outputs/bot/Scouting_Ratings_FIFA.csv
+
+--- RATING DISTRIBUTION DIAGNOSTICS ---
+        OVR    LAN    EFF    MAC    SUR    DPT    FLX    DRF
+mean  62.02  62.01  62.01  62.01  62.01  62.00  62.00  62.01
+std    5.01   8.47   8.47   8.47   8.47   8.47   8.48   8.47
+min   55.00  40.00  40.00  40.00  40.00  40.00  40.00  40.00
+max   76.00  85.00  85.00  85.00  85.00  85.00  85.00  85.00
+Top 15 players with OVR > max(core pillars): 0
+
+--- TOP 15 ERL BOT LANERS (HYBRID FIFA RATINGS) ---
+ Rank playername                          Team League  games  OVR  LAN  EFF  MAC  SUR  DPT  FLX  CON%  DRF       Draft_Context
+    1    HARPOON                       Galions    LFL    122   76   85   82   78   69   68   67  94.3   64      Balanced Draft
+    2   Aetinoth                        Solary    LFL    107   75   82   79   82   65   72   66  98.1   64      Balanced Draft
+    3      Looki             Karmine Corp Blue    LFL     52   75   76   81   76   81   70   66  94.2   72    Weak-Side Burden
+    4        3XA                       Joblife    LFL     46   73   77   69   78   76   54   47  78.3   63      Balanced Draft
+    5       Hype                  Misa Esports    TCL     37   73   81   68   75   75   69   66  83.8   58      Balanced Draft
+    6  DenVoksne Unicorns of Love Sexy Edition    PRM    105   72   71   72   85   66   82   65  88.6   55 Counter-Pick Luxury
+    7        Rin                       G2 NORD    PRM    120   72   78   75   74   65   73   64  85.8   62      Balanced Draft
+    8    Axelent                   TLN Pirates    LFL     80   72   73   64   81   74   65   62  85.0   54 Counter-Pick Luxury
+    9    Legolas                 Barça eSports    LES     86   72   79   72   79   60   60   49  82.6   61      Balanced Draft
+   10     Patrik   Berlin International Gaming    PRM     92   71   72   73   77   69   63   58  97.8   68    Weak-Side Burden
+   11  Shy Carry                 Anubis Gaming     AL     90   71   75   78   72   69   65   71  95.6   59      Balanced Draft
+   12     Keduii                       Joblife    LFL     71   71   78   67   77   68   54   58  80.3   58      Balanced Draft
+   13      Hazel             ROSSMANN Centaurs    PRM     59   71   77   71   72   73   70   56  94.9   63      Balanced Draft
+   14       Lure         Team Heretics Academy    LES     92   71   75   69   74   70   70   65  83.7   58      Balanced Draft
+   15       Ruep              Bushido Wildcats    TCL     60   71   74   69   75   70   64   62  93.3   64      Balanced Draft
+
+[TOP 15 DRAFT CONTEXT] Counter-Pick Luxury: 2/15 | Balanced: 11/15 | Weak-Side Burden: 2/15
+[SUCCESS] Rendered 15 landscape Bar+Radar scouting cards -> outputs/bot/scouting_cards/
+[SUCCESS] Support Global Pro LOPO/LTPO built from 9,758 global pro games.
+          Eligible ERL players (>=10g): 166 | Saved to outputs/sup/
+[SUCCESS] Support Early RAPM fitted on 3,658 ERL games (307 players).
+          Best alpha=17.78 | Blue intercept=+0.005 | LTPO Beta=+0.212 | Weighted R^2=0.234
+[SUCCESS] Support Vision Control (VIS) fitted on 7,316 ERL player-games.
+          VSPM (vs GameMin + Topside + LOPO Champ) R^2=0.349
+          [ARCHETYPE] Engage/Tank Q4 mean VIS=+0.061 | Enchanter/Ranged Q1 mean VIS=-0.035
+[SUCCESS] Support Macro/Playmaking fitted on 7,316 ERL player-games.
+          Team OPM R^2=0.639 | Playmaking APM R^2=0.831 | Exec Weight std=0.126
+[SUCCESS] Support Survivability (SUR) fitted on 7,316 ERL player-games.
+          Post-15m/Full Deaths R^2=0.499 | Early 0-15m Discipline R^2=0.220
+[SUCCESS] Support Champion Pool built for 166 players (Teammate R^2=0.027 | log(Games) R^2=0.476).
+[SUCCESS] Support Master Evaluation compiled for 166 eligible players (7,316 unified player-games) -> outputs/sup/master_evaluation.csv
+
+--- Top 15 ERL Supports (Master Z-Scores) ---
+ Rank playername                          Team League  games  Holistic_Impact_Score  Z_RME_Smoothed  Z_VIS_Smoothed  Z_PLY_Smoothed  Z_SUR_Smoothed  Z_Setup_Difficulty
+    1      Piero                        Solary    LFL    107                   1.56            1.51            1.91            1.93            0.88                0.42
+    2     Zoelys                       Galions    LFL    122                   1.34            2.00            0.86            1.63            0.89               -1.10
+    3      Stend                    ZYB Esport    LFL     24                   1.28            1.81            0.53            1.33            1.45               -1.37
+    4    Rekkles                    Witchcraft     EM     10                   1.25            1.15            1.03            0.77            2.07                0.21
+    5     Batuuu         Team Heretics Academy    LES     92                   1.19            0.87            1.17            1.60            1.12               -2.07
+    6   Targamas                  French Flair    LFL     40                   1.17            0.89            1.00            1.78            1.02               -0.05
+    7      Prime             Karmine Corp Blue    LFL     82                   1.13            0.98            0.79            1.44            1.29                0.60
+    8     Thomas                   TLN Pirates    LFL     79                   1.10            0.46            1.32            2.08            0.52                1.02
+    9 Steeelback                     Skillcamp    LFL     70                   1.09            0.66            0.66            1.46            1.57               -0.03
+   10       seaz             Eintracht Spandau    PRM     95                   1.08            0.48            1.50            1.63            0.72                0.54
+   11     Kaiser   Berlin International Gaming    PRM    111                   1.04            1.13            0.52            1.25            1.24               -0.18
+   12     Myrtus            Movistar KOI Fénix    LES     90                   0.99            1.20            0.90            1.16            0.68               -0.99
+   13      Carry              Bushido Wildcats    TCL     80                   0.98            1.08            1.07            1.45            0.30               -1.49
+   14     Twiizt Unicorns of Love Sexy Edition    PRM    102                   0.96            0.77           -0.80            1.91            1.97                0.27
+   15      iLEVI                  UCAM Esports    LES     83                   0.93            0.95            0.77            1.30            0.69                0.96
+
+===========================================================
+  STAGE 4 VALIDATION SUITE — SUPPORT
+===========================================================
+
+--- TEST 1: PILLAR INDEPENDENCE (Pearson Correlation Matrix) ---
+             RME    VIS    PLY    SUR  Composite
+RME        1.000  0.531  0.636  0.486      0.816
+VIS        0.531  1.000  0.606  0.314      0.759
+PLY        0.636  0.606  1.000  0.541      0.877
+SUR        0.486  0.314  0.541  1.000      0.745
+Composite  0.816  0.759  0.877  0.745      1.000
+
+--- TEST 2: INTRA-SPLIT RELIABILITY (Odd vs Even Chronological Games) ---
+Qualifying players (>=5 games in both halves): 166
+Pillar                   |    Raw r | Spearman-Brown r_sb
+----------------------------------------------------------
+RME (Lane / Roam)        |   +0.691 |              +0.817
+VIS (Vision)             |   +0.913 |              +0.954
+PLY (Playmaking)         |   +0.641 |              +0.781
+SUR (Survivability)      |   +0.639 |              +0.780
+Composite (Holistic)     |   +0.865 |              +0.928
+
+--- TEST 3: DRAFT CONTEXT AUDIT (Global Pro LOPO Z_Setup_Difficulty) ---
+  r(RME         , Z_Setup_Difficulty) = -0.149
+  r(VIS         , Z_Setup_Difficulty) = -0.138
+  r(PLY         , Z_Setup_Difficulty) = -0.120
+  r(SUR         , Z_Setup_Difficulty) = -0.126
+  r(Composite   , Z_Setup_Difficulty) = -0.166
+
+--- TEST 4: COMPOSITE DISTRIBUTION (n=166) ---
+  Mean=+0.079 | Median=+0.015 | Std=0.526 | Skew=+0.45
+
+[SUCCESS] Support FIFA Scouting Ratings saved -> outputs/sup/Scouting_Ratings_FIFA.csv
+
+--- RATING DISTRIBUTION DIAGNOSTICS ---
+        OVR    RME    VIS    PLY    SUR    DPT    FLX    DRF
+mean  62.02  62.01  62.01  62.01  62.01  62.01  61.99  62.01
+std    5.02   8.44   8.44   8.44   8.44   8.46   8.43   8.44
+min   50.00  40.00  40.00  40.00  40.00  40.00  40.00  40.00
+max   76.00  85.00  85.00  85.00  85.00  85.00  85.00  85.00
+Top 15 players with OVR > max(core pillars): 0
+
+--- TOP 15 ERL SUPPORTS (HYBRID FIFA RATINGS) ---
+ Rank playername                          Team League  games  OVR  RME  VIS  PLY  SUR  DPT  FLX  CON%  DRF       Draft_Context
+    1      Piero                        Solary    LFL    107   76   80   85   82   72   75   76  82.2   67    Weak-Side Burden
+    2     Zoelys                       Galions    LFL    122   74   85   73   78   73   72   57  71.3   52 Counter-Pick Luxury
+    3      Stend                    ZYB Esport    LFL     24   73   82   69   74   78   77   69  91.7   50 Counter-Pick Luxury
+    4    Rekkles                    Witchcraft     EM     10   73   78   75   70   85   71   67 100.0   64      Balanced Draft
+    5     Batuuu         Team Heretics Academy    LES     92   73   72   76   77   76   78   56  76.1   40 Counter-Pick Luxury
+    6   Targamas                  French Flair    LFL     40   72   72   75   79   74   67   48  92.5   62      Balanced Draft
+    7      Prime             Karmine Corp Blue    LFL     82   72   73   73   75   77   62   66  92.7   68    Weak-Side Burden
+    8     Thomas                   TLN Pirates    LFL     79   72   68   78   85   68   65   64  93.7   71    Weak-Side Burden
+    9 Steeelback                     Skillcamp    LFL     70   72   69   70   76   80   54   59  84.3   62      Balanced Draft
+   10       seaz             Eintracht Spandau    PRM     95   72   68   80   78   70   63   54  78.9   68    Weak-Side Burden
+   11     Kaiser   Berlin International Gaming    PRM    111   71   77   69   73   76   63   62  97.3   60      Balanced Draft
+   12     Myrtus            Movistar KOI Fénix    LES     90   71   79   74   72   69   74   68  95.6   53 Counter-Pick Luxury
+   13      Carry              Bushido Wildcats    TCL     80   71   75   76   75   65   70   63  85.0   49 Counter-Pick Luxury
+   14     Twiizt Unicorns of Love Sexy Edition    PRM    102   70   71   50   80   82   65   57  89.2   65      Balanced Draft
+   15      iLEVI                  UCAM Esports    LES     83   70   73   72   74   70   68   62  94.0   70    Weak-Side Burden
+
+[TOP 15 DRAFT CONTEXT] Counter-Pick Luxury: 5/15 | Balanced: 5/15 | Weak-Side Burden: 5/15
+[SUCCESS] Rendered 15 landscape Bar+Radar scouting cards -> outputs/sup/scouting_cards/
+
+###########################################################
+  RUNNING STAGED PIPELINE FOR ROLE: TOP
+###########################################################
+
+>>> stage3_setup_difficulty.py --role top
+
+>>> stage2_laning_rapm.py --role top
+
+>>> stage2_combat_efficiency.py --role top
+
+>>> stage2_macro_impact.py --role top
+
+>>> stage2_survivability.py --role top
+
+>>> stage3_champion_pool.py --role top
+
+>>> stage4_master_pipeline.py --role top
+
+>>> stage4_validation.py --role top
+
+>>> stage5_scouting_cards.py --role top
+
+###########################################################
+  RUNNING STAGED PIPELINE FOR ROLE: JNG
+###########################################################
+
+>>> stage3_setup_difficulty.py --role jng
+
+>>> stage2_laning_rapm.py --role jng
+
+>>> stage2_combat_efficiency.py --role jng
+
+>>> stage2_macro_impact.py --role jng
+
+>>> stage2_survivability.py --role jng
+
+>>> stage3_champion_pool.py --role jng
+
+>>> stage4_master_pipeline.py --role jng
+
+>>> stage4_validation.py --role jng
+
+>>> stage5_scouting_cards.py --role jng
+
+###########################################################
+  RUNNING STAGED PIPELINE FOR ROLE: MID
+###########################################################
+
+>>> stage3_setup_difficulty.py --role mid
+
+>>> stage2_laning_rapm.py --role mid
+
+>>> stage2_combat_efficiency.py --role mid
+
+>>> stage2_macro_impact.py --role mid
+
+>>> stage2_survivability.py --role mid
+
+>>> stage3_champion_pool.py --role mid
+
+>>> stage4_master_pipeline.py --role mid
+
+>>> stage4_validation.py --role mid
+
+>>> stage5_scouting_cards.py --role mid
+
+###########################################################
+  RUNNING STAGED PIPELINE FOR ROLE: BOT
+###########################################################
+
+>>> stage3_setup_difficulty.py --role bot
+
+>>> stage2_laning_rapm.py --role bot
+
+>>> stage2_combat_efficiency.py --role bot
+
+>>> stage2_macro_impact.py --role bot
+
+>>> stage2_survivability.py --role bot
+
+>>> stage3_champion_pool.py --role bot
+
+>>> stage4_master_pipeline.py --role bot
+
+>>> stage4_validation.py --role bot
+
+>>> stage5_scouting_cards.py --role bot
+
+###########################################################
+  RUNNING STAGED PIPELINE FOR ROLE: SUP
+###########################################################
+
+>>> stage3_setup_difficulty.py --role sup
+
+>>> stage2_laning_rapm.py --role sup
+
+>>> stage2_combat_efficiency.py --role sup
+
+>>> stage2_macro_impact.py --role sup
+
+>>> stage2_survivability.py --role sup
+
+>>> stage3_champion_pool.py --role sup
+
+>>> stage4_master_pipeline.py --role sup
+
+>>> stage4_validation.py --role sup
+
+>>> stage5_scouting_cards.py --role sup
