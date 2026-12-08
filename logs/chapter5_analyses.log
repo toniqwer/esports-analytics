@@ -1,0 +1,28 @@
+Backtest: 3185 player-seasons, 67 call-ups, 56 new; full-model AUC 0.921
+New call-ups from LFL or LVP SL: 48 of 56; SD of mean league weight: all 0.191, new call-ups 0.137
+
+2025 case: {'supports_2025': 163, 'raw_z_p1': 3.953, 'raw_z_p2': 1.546, 'raw_z_p3': 2.682, 'raw_z_p4': 5.049, 'shrink_factor': 0.858, 'shrunk_p4': 4.334, 'composite_tanh': 1.892, 'composite_no_tanh': 2.839, 'sd_above_mean_tanh': 3.59, 'sd_above_mean_no_tanh': 4.814, 'ovr_unclipped_tanh': 79.952, 'ovr_unclipped_no_tanh': 86.071, 'lead_sd_tanh': 1.351, 'lead_sd_no_tanh': 2.601, 'p4_share_no_tanh': 0.382, 'spearman_rankings': 1.0, 'player_seasons_2022_2026': 4052, 'pillar_scores_above_4': 1, 'second_highest_abs_pillar': 3.66, 'nlc_em_games': 85, 'nlc_em_wins': 55, 'nlc_weight_all_games': 1.197, 'los_ratones_loto_weight': 1.021, 'rest_of_nlc_em_games': 25, 'rest_of_nlc_em_wins': 13}
+
+Team share of variance, 2026:
+  season     score  icc_team  icc_team_within_league  teams  players
+   2026        P1     0.608                   0.423    146      850
+   2026        P2     0.316                   0.230    146      850
+   2026        P3     0.709                   0.558    146      850
+   2026        P4     0.164                  -0.004    146      850
+   2026 composite     0.702                   0.534    146      850
+
+Top five per role, 2026: LFL 16 (full) vs 13 (P1, P2, P4); names in both: 20; Galions+Solary 9 vs 8; their mean P3 1.72 vs 1.25 on P1, P2, P4
+
+Stage 4 sensitivity: AUC 0.914-0.922, top-15 65.7-73.1%, LEC r 0.25-0.29
+
+2026 LEC guest players (LEC rank in role, 2025 ERL rank in role):
+  Karmine Corp Blue  bot  Hazel     LEC  8/14 (-0.20)  ERL 2025 -
+  Karmine Corp Blue  jng  Yukino    LEC  6/13 (0.04)  ERL 2025 7/159
+  Karmine Corp Blue  mid  Kamiloo   LEC 14/14 (-0.59)  ERL 2025 -
+  Karmine Corp Blue  sup  Prime     LEC  8/13 (-0.23)  ERL 2025 5/163
+  Karmine Corp Blue  top  Tao       LEC 12/14 (-0.52)  ERL 2025 -
+  Los Ratones        bot  Crownie   LEC 10/14 (-0.31)  ERL 2025 4/167
+  Los Ratones        jng  Velja     LEC 10/13 (-0.31)  ERL 2025 4/159
+  Los Ratones        mid  Nemesis   LEC  6/14 (0.09)  ERL 2025 1/156
+  Los Ratones        sup  Rekkles   LEC  1/13 (0.78)  ERL 2025 1/163
+  Los Ratones        top  Baus      LEC 14/14 (-0.76)  ERL 2025 32/155
