@@ -18,15 +18,15 @@ Across all five roles, the four-pillar composite achieves strong chronological s
 | **Support** | 166 | `+0.928` | `+0.780` – `+0.954` | `-0.166` | `+0.45` | Piero (`76`) |
 
 ### 2. External Validity (2022–2026 Longitudinal Backtest, $N = 3{,}185$ ERL Player-Seasons)
-Evaluated strictly out-of-sample across four annual transitions (`2022->2023`, `2023->2024`, `2024->2025`, `2025->2026`) covering **$n = 67$ strict LEC franchise call-ups** ($n = 56$ pure fresh call-ups with no prior-year LEC games):
+Backtested season by season across four annual transitions (`2022->2023`, `2023->2024`, `2024->2025`, `2025->2026`), with each season's ratings built from that season's data alone. The method itself was developed on data from the same seasons, so the backtest is a historical check and not a fully independent test (thesis Section 5.2). It covers **$n = 67$ LEC call-ups** ($n = 56$ new call-ups with no LEC games the year before):
 
-* **Selection Validity (`0.921` ROC-AUC):** Ranks #1 outright across both Strict Franchise (`68.7%` Role Top-15 capture) and Pure Fresh Call-Ups (`71.4%` Top-15 capture), outperforming every naive box-score baseline with paired bootstrap significance ($p \le 0.0028$ vs. Raw Win Rate `0.869`, Naive 4-Stat Composite `0.846`, KDA `0.800`, GD@15 `0.766`, and DPM/VSPM `0.691`).
-* **Cross-Tier Translation Validity ($n = 56$ Pure Fresh Call-Ups):** All four contextual pillars persist significantly upon promotion ($p \le 0.024$):
+* **Selection Validity (`0.921` ROC-AUC):** Ranks #1 outright for both all call-ups (`68.7%` Role Top-15 capture) and new call-ups (`71.4%` Top-15 capture), outperforming every naive box-score baseline with paired bootstrap significance ($p \le 0.0028$ vs. Raw Win Rate `0.869`, Naive 4-Stat Composite `0.846`, KDA `0.800`, GD@15 `0.766`, and DPM/VSPM `0.691`).
+* **Consistency after promotion ($n = 56$ new call-ups):** With the LEC season rated by the same pipeline (all league weights set to 1), all four pillars correlate with the same pillar in the LEC ($p \le 0.024$). This shows that the ratings stay consistent across leagues. It is not an independent measure of ability (thesis Sections 3.7 and 5.4):
   * **P1 (Early / RAPM):** $r = +0.394\ (p = 0.0027)$, $\rho = +0.302$
   * **P2 (Combat / Vision):** $r = +0.328\ (p = 0.0137)$, $\rho = +0.357$
   * **P3 (Macro / Objectives / Playmaking):** $r = +0.328\ (p = 0.0134)$, $\rho = +0.315$
   * **P4 (Survivability):** $r = +0.577\ (p < 0.0001)$, $\rho = +0.489$
-* **Selection vs. Translation Divergence (Two-Stage GM Protocol):** `League Strength Only` achieves `0.901` Selection AUC (reflecting GM reliance on top-ERL/EM pedigree) but collapses to **$r = -0.021\ (p = 0.88)$** on actual next-year LEC performance. Conversely, unweighted **Context Skill Only** is the strongest composite predictor of LEC performance (**$r = +0.343,\ p = 0.0097$** on pure call-ups; **$r = +0.337,\ p = 0.0053$** on strict call-ups). Scouts should shortlist candidates with the league-weighted score, then differentiate finalists using unweighted Context Skill and individual pillar profiles.
+* **Selection vs. performance:** `League Strength Only` reaches `0.901` selection AUC but shows no relation to next-season LEC performance ($r = -0.021,\ p = 0.88$). Unweighted **Context Skill Only** has the strongest relation ($r = +0.343,\ p = 0.0097$ for new call-ups; $r = +0.337,\ p = 0.0053$ for all call-ups), but with 56 players its lead over League Strength Only is only a tendency ($p = 0.109$). The league-weighted score suits shortlisting, and Context Skill Only is worth a second look within a shortlist.
 
 ---
 
@@ -78,6 +78,8 @@ The pipeline executes sequentially across five modular stages controlled by `rol
 ## Quickstart & Reproducibility
 
 ### 1. Environment & Data Setup
+Tested with Python 3.8.10 and the package versions in requirements.txt.
+
 1. Install dependencies:
    ```bash
    pip install -r requirements.txt
@@ -97,6 +99,14 @@ python run_multiyear_backtest.py
 python generate_thesis_assets.py
 ```
 Use `--skip-existing` on `run_multiyear_backtest.py` to re-run summary analytics without refitting cached seasons. Final charts and Markdown/LaTeX tables are written to `thesis_assets/figures/` and `thesis_assets/tables/`.
+
+### 4. Reproduce the Supplementary Statistics & Logs
+Run after steps 2 and 3, from the repository root:
+```bash
+python supplementary_analyses.py | tee logs/supplementary.log
+python chapter5_analyses.py | tee logs/chapter5_analyses.log
+```
+The console output of step 2 can be saved the same way (`| tee logs/2026_pipeline.log`). The results in the thesis come from commit `144d516`.
 
 ---
 
